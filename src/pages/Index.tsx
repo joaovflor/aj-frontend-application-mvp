@@ -15,7 +15,8 @@ import {
   CheckCircle,
   ArrowRight,
 } from "lucide-react";
-import heroImage from "@/assets/hero-judicial.jpg";
+import heroHorizontalVideo from "@/assets/horizontal.mp4";
+import heroVerticalVideo from "@/assets/vertical.mp4";
 import transparencyIcon from "@/assets/icon-transparency.jpg";
 import automationIcon from "@/assets/icon-automation.jpg";
 import securityIcon from "@/assets/icon-security.jpg";
@@ -79,21 +80,29 @@ const Index = () => {
     <div className="min-h-screen">
       <Header />
 
-      {/* Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background Image with Overlay */}
-        <div
-          className="absolute inset-0 z-0"
-          style={{
-            backgroundImage: `url(${heroImage})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="hidden lg:block absolute inset-0 w-full h-full object-cover z-0"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/95 to-primary-glow/90" />
-        </div>
+          <source src={heroHorizontalVideo} type="video/mp4" />
+        </video>
 
-        {/* Content */}
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="block lg:hidden absolute inset-0 w-full h-full object-cover z-0"
+        >
+          <source src={heroVerticalVideo} type="video/mp4" />
+        </video>
+
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/95 to-primary-glow/90 z-5" />
+
         <div className="container mx-auto px-4 z-10 pt-20">
           <div className="max-w-4xl mx-auto text-center space-y-8 animate-fade-in-up">
             <h1 className="font-display text-5xl md:text-7xl font-bold text-primary-foreground leading-tight">
@@ -121,7 +130,6 @@ const Index = () => {
           </div>
         </div>
 
-        {/* Scroll Indicator */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 animate-bounce">
           <div className="w-6 h-10 border-2 border-white/30 rounded-full flex items-start justify-center p-2">
             <div className="w-1 h-3 bg-white/60 rounded-full" />
@@ -129,7 +137,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Features Section */}
       <section className="py-24 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16 animate-fade-in-up">
@@ -163,7 +170,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Benefits Section */}
       <section className="py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16 animate-fade-in-up">
@@ -207,7 +213,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
       <section className="py-24 bg-primary text-primary-foreground">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto text-center space-y-8 animate-fade-in-up">
