@@ -1,12 +1,24 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Scale, LogOut } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Menu, X, Scale, LogOut, User, Settings, FileText, Users, ClipboardList } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -17,26 +29,30 @@ const Header = () => {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('mockSession');
+    logout();
+    setIsMobileMenuOpen(false);
     navigate('/');
   };
-  const navLinks = [{
-    name: "Home",
-    path: "/"
-  }, {
-    name: "Sobre",
-    path: "/sobre"
-  }, {
-    name: "Serviços",
-    path: "/servicos"
-  }, {
-    name: "Contato",
-    path: "/contato"
-  }, {
-    name: "Recuperações Judiciais",
-    path: "/recuperacoes-judiciais"
-  }];
-  return <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "backdrop-blur-lg bg-background/95 border-b border-border shadow-elegant" : "bg-background/80 backdrop-blur-md"}`}>
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const navLinks = [
+    { name: "Home", path: "/" },
+    { name: "Sobre", path: "/sobre" },
+    { name: "Serviços", path: "/servicos" },
+    { name: "Contato", path: "/contato" },
+    { name: "Recuperações Judiciais", path: "/recuperacoes-judiciais" }
+  ];
+
+  return (
+    <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "backdrop-blur-lg bg-background/95 border-b border-border shadow-elegant" : "bg-background/80 backdrop-blur-md"}`}>
       <div className="p-6 mx-auto flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-6 group">
@@ -48,28 +64,96 @@ const Header = () => {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-10">
-          {navLinks.map(link => <Link key={link.path} to={link.path} className={`text-lg font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`}>
+          {navLinks.map(link => (
+            <Link 
+              key={link.path} 
+              to={link.path} 
+              className={`text-lg font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`}
+            >
               {link.name}
-            </Link>)}
+            </Link>
+          ))}
         </nav>
 
-        {/* Desktop Logout Button */}
-        {location.pathname === '/upload-documentos' ? (
-          <div className="hidden md:block">
-            <Button variant="ghost" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Sair
-            </Button>
-          </div>
+        {/* Desktop Auth Actions */}
+        <div className="hidden md:block">
+          {isAuthenticated && user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                      {getInitials(user.nome)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-left">
+                    <p className="text-sm font-medium">Olá, {user.nome.split(' ')[0]}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {isAdmin ? "Administrador" : "Credor"}
+                    </p>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <div>
+                    <p className="font-medium">{user.nome}</p>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                
+                {isAdmin ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/dashboard" className="flex items-center cursor-pointer">
+                        <ClipboardList className="w-4 h-4 mr-2" />
+                        Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/documentos-pendentes" className="flex items-center cursor-pointer">
+                        <ClipboardList className="w-4 h-4 mr-2" />
+                        Documentos Pendentes
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/usuarios" className="flex items-center cursor-pointer">
+                        <Users className="w-4 h-4 mr-2" />
+                        Administração de Usuários
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link to="/upload-documentos" className="flex items-center cursor-pointer">
+                        <FileText className="w-4 h-4 mr-2" />
+                        Upload de Documentos
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/recuperacoes-judiciais" className="flex items-center cursor-pointer">
+                        <ClipboardList className="w-4 h-4 mr-2" />
+                        Meus Documentos
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+                
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
-          <div className="hidden md:block">
-            <Button asChild variant="default" className="w-full">
-              <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                Área Restrita
-              </Link>
+            <Button asChild variant="default">
+              <Link to="/auth">Área Restrita</Link>
             </Button>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Mobile Menu Button */}
         <button className="md:hidden text-foreground" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Toggle menu">
@@ -83,23 +167,80 @@ const Header = () => {
             {navLinks.map(link => <Link key={link.path} to={link.path} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`} onClick={() => setIsMobileMenuOpen(false)}>
                 {link.name}
               </Link>)}
-            {location.pathname === '/upload-documentos' ? (
-              <Button variant="ghost" className="w-full" onClick={() => {
-                handleLogout();
-                setIsMobileMenuOpen(false);
-              }}>
-                <LogOut className="w-4 h-4 mr-2" />
+            {isAuthenticated && user ? (
+              <>
+                <div className="pt-2 pb-2 border-t border-border/50">
+                  <div className="flex items-center gap-2 px-2 mb-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                        {getInitials(user.nome)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{user.nome}</p>
+                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                    </div>
+                  </div>
+                </div>
+                {isAdmin ? (
+                  <>
+                    <Link
+                      to="/admin/dashboard"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/admin/documentos-pendentes"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Documentos Pendentes
+                    </Link>
+                    <Link
+                      to="/admin/usuarios"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Administração de Usuários
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/upload-documentos"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Upload de Documentos
+                    </Link>
+                    <Link
+                      to="/recuperacoes-judiciais"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Meus Documentos
+                    </Link>
+                  </>
+                )}
+                <Button variant="ghost" className="w-full" onClick={handleLogout}>
+                  <LogOut className="w-4 h-4 mr-2" />
                   Sair
                 </Button>
-              ) : (
-                <Button asChild variant="default" className="w-full">
-                  <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                    Área Restrita
-                  </Link>
-                </Button>
+              </>
+            ) : (
+              <Button asChild variant="default" className="w-full">
+                <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
+                  Área Restrita
+                </Link>
+              </Button>
             )}
           </nav>
-        </div>}
-    </header>;
+        </div>
+      }
+    </header>
+  );
 };
+
 export default Header;

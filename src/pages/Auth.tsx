@@ -7,17 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Scale, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Auth = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-
-  // Usuário mocado para teste
-  const MOCK_USER = {
-    email: 'teste@gmail.com',
-    password: 'Teste123'
-  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,20 +23,22 @@ const Auth = () => {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    // Simula delay de rede
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // Validação mocada
-    if (email === MOCK_USER.email && password === MOCK_USER.password) {
+    try {
+      await login(email, password);
+      
       toast({
         title: "Login realizado com sucesso!",
         description: "Redirecionando...",
       });
       
-      // Salva sessão mocada
-      localStorage.setItem('mockSession', JSON.stringify({ email, loggedIn: true }));
-      navigate("/upload-documentos");
-    } else {
+      // Redireciona baseado no tipo de usuário
+      const userData = JSON.parse(localStorage.getItem("authUser") || "{}");
+      if (userData.tipo === "administrador") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/upload-documentos");
+      }
+    } catch (error) {
       toast({
         title: "Erro ao fazer login",
         description: "E-mail ou senha incorretos",

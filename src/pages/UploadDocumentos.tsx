@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useAuth } from "@/contexts/AuthContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ const uploadSchema = z.object({
 const UploadDocumentos = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [user, setUser] = useState<any>(null);
+  const { user } = useAuth();
   const [processos, setProcessos] = useState<Processo[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -128,21 +129,12 @@ const UploadDocumentos = () => {
   const descricao = watch("descricao");
 
   useEffect(() => {
-    checkAuth();
     loadProcessos();
   }, []);
 
   const checkAuth = () => {
-    // Verifica sessão mocada
-    const mockSession = localStorage.getItem("mockSession");
-
-    if (!mockSession) {
-      navigate("/auth");
-      return;
-    }
-
-    const session = JSON.parse(mockSession);
-    setUser({ email: session.email });
+    // Autenticação agora é gerenciada pelo AuthContext
+    // Esta função pode ser removida ou mantida para lógica adicional
   };
 
   const loadProcessos = () => {
@@ -225,11 +217,11 @@ const UploadDocumentos = () => {
 
       console.log("=== MOCK UPLOAD ===");
       console.log("Processo:", processo?.numero, "-", processo?.empresa);
+      console.log("Processo:", processo?.numero, "-", processo?.empresa);
       console.log("Tipo:", tipoDoc?.label);
       console.log("Descrição:", data.descricao || "(vazio)");
       console.log("Arquivo:", data.arquivo?.name, "-", (data.arquivo!.size / 1024).toFixed(2), "KB");
-      console.log("User:", user.email);
-
+      console.log("User:", user?.email);
       // Quando o endpoint estiver disponível, descomentar:
       /*
       const token = localStorage.getItem('authToken');
