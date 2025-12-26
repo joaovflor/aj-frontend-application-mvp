@@ -18,7 +18,7 @@ const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isLoading, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,7 +34,8 @@ const Header = () => {
     navigate('/');
   };
 
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string) => {
+    if (!name) return 'U';
     return name
       .split(' ')
       .map(n => n[0])
@@ -77,17 +78,17 @@ const Header = () => {
 
         {/* Desktop Auth Actions */}
         <div className="hidden md:block">
-          {isAuthenticated && user ? (
+          {!isLoading && isAuthenticated && user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2">
                   <Avatar className="h-8 w-8">
                     <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                      {getInitials(user.nome)}
+                      {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="text-left">
-                    <p className="text-sm font-medium">Olá, {user.nome.split(' ')[0]}</p>
+                    <p className="text-sm font-medium">Olá, {user.name?.split(' ')[0] || 'Usuário'}</p>
                     <p className="text-xs text-muted-foreground">
                       {isAdmin ? "Administrador" : "Credor"}
                     </p>
@@ -97,8 +98,8 @@ const Header = () => {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
                   <div>
-                    <p className="font-medium">{user.nome}</p>
-                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                    <p className="font-medium">{user.name || 'Usuário'}</p>
+                    <p className="text-xs text-muted-foreground">{user.email || ''}</p>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -167,18 +168,18 @@ const Header = () => {
             {navLinks.map(link => <Link key={link.path} to={link.path} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`} onClick={() => setIsMobileMenuOpen(false)}>
                 {link.name}
               </Link>)}
-            {isAuthenticated && user ? (
+            {!isLoading && isAuthenticated && user ? (
               <>
                 <div className="pt-2 pb-2 border-t border-border/50">
                   <div className="flex items-center gap-2 px-2 mb-2">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                        {getInitials(user.nome)}
+                        {getInitials(user.name)}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm font-medium">{user.nome}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                      <p className="text-sm font-medium">{user.name || 'Usuário'}</p>
+                      <p className="text-xs text-muted-foreground">{user.email || ''}</p>
                     </div>
                   </div>
                 </div>

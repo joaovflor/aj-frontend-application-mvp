@@ -3,7 +3,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 interface User {
   id: string;
   email: string;
-  nome: string;
+  name: string;
   tipo: "credor" | "administrador";
 }
 
@@ -60,76 +60,66 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (login: string, password: string) => {
     try {
-      // TODO: Substituir por chamada real à API quando disponível
-      /*
-      const response = await fetch('/api/auth/login', {
+      // Chamada à API via proxy (evita CORS)
+      const response = await fetch(`/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ login, password })
       });
 
       if (!response.ok) {
-        throw new Error('Credenciais inválidas');
+        const error = await response.json();
+        throw new Error(error.message || 'Credenciais inválidas');
       }
 
       const data = await response.json();
-      */
 
-      // Mock de resposta - Simula delay da API
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      console.log('Resposta da API:', data);
+      const token = data.token || data.access_token;
 
-      // Usuários mocados
-      const mockUsers = {
-        "credor@teste.com": {
-          id: "1",
-          email: "credor@teste.com",
-          nome: "João da Silva",
-          tipo: "credor" as const,
-          password: "credor123",
-        },
-        "admin@teste.com": {
-          id: "2",
-          email: "admin@teste.com",
-          nome: "Administrador Judicial",
-          tipo: "administrador" as const,
-          password: "admin123",
-        },
-        "teste@gmail.com": {
-          id: "3",
-          email: "teste@gmail.com",
-          nome: "Teste User",
-          tipo: "credor" as const,
-          password: "Teste123",
-        },
-      };
-
-      const mockUser = mockUsers[email as keyof typeof mockUsers];
-
-      if (!mockUser || mockUser.password !== password) {
-        throw new Error("Credenciais inválidas");
+      if (!token) {
+        throw new Error('Token não recebido do servidor');
       }
 
-      // Simula token JWT
-      const mockToken = `mock_jwt_token_${mockUser.id}_${Date.now()}`;
+      // Armazena o token primeiro
+      localStorage.setItem("authToken", token);
+      setToken(token);
+
+      // Busca os dados completos do usuário usando o endpoint /users/me
+      const userResponse = await fetch(`/users/me`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!userResponse.ok) {
+        throw new Error('Erro ao buscar dados do usuário');
+      }
+
+      const userApiData = await userResponse.json();
+      console.log('Dados do usuário (API):', userApiData);
 
       const userData: User = {
-        id: mockUser.id,
-        email: mockUser.email,
-        nome: mockUser.nome,
-        tipo: mockUser.tipo,
+        id: userApiData.id,
+        email: userApiData.email,
+        name: userApiData.name,
+        tipo: userApiData.role === 'ADMIN' ? 'administrador' : 'credor',
       };
 
-      // Armazena no localStorage
-      localStorage.setItem("authToken", mockToken);
+      // Armazena os dados do usuário
       localStorage.setItem("authUser", JSON.stringify(userData));
-
-      // Atualiza estado
-      setToken(mockToken);
       setUser(userData);
     } catch (error) {
       console.error("Erro no login:", error);
+      // Limpa dados em caso de erro
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("authUser");
+      setToken(null);
+      setUser(null);
       throw error;
     }
   };

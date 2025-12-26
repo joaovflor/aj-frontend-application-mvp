@@ -1,0 +1,69 @@
+import axios, { AxiosInstance, AxiosError } from 'axios';
+
+// Use URLs relativas para passar pelo proxy do Vite
+const API_BASE_URL = '';
+
+export const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Interceptador para adicionar token nos headers
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('authToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+      console.debug('[API] Token adicionado ao header Authorization');
+    }
+    return config;
+  },
+  (error) => {
+    console.error('[API] Erro no interceptador de request:', error);
+    return Promise.reject(error);
+  }
+);
+
+// Interceptador para tratamento de erros
+apiClient.interceptors.response.use(
+  (response) => {
+    console.debug('[API] Resposta sucesso:', response.config.url);
+    return response;
+  },
+  (error: AxiosError) => {
+    const status = error.response?.status;
+    const config = error.config;
+
+    console.error(`[API] Erro ${status} em ${config?.url}:`, error.response?.data);
+
+    switch (status) {
+      case 400:
+        console.error('Bad Request - Verifique os dados enviados');
+        break;
+      case 401:
+        console.error('Unauthorized - Token inválido ou expirado');
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('authUser');
+        // Redirecionar para login
+        window.location.href = '/auth';
+        break;
+      case 403:
+        console.error('Forbidden - Você não tem permissão para acessar este recurso');
+        break;
+      case 404:
+        console.error('Not Found - Recurso não encontrado');
+        break;
+      case 500:
+        console.error('Internal Server Error - Erro no servidor');
+        break;
+      default:
+        console.error('Erro na requisição:', error.message);
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export default apiClient;

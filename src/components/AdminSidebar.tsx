@@ -1,4 +1,4 @@
-import { LayoutDashboard, FileText, Users, Settings, HelpCircle, ChevronDown, ClipboardList, BarChart3 } from "lucide-react";
+import { LayoutDashboard, FileText, Users, ChevronDown, ClipboardList } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
@@ -7,8 +7,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 const navItems = [
   { title: "Dashboard", icon: LayoutDashboard, url: "/admin/dashboard" },
   { title: "Usuários", icon: Users, url: "/admin/usuarios" },
-  { title: "Configurações", icon: Settings, url: "/admin/configuracoes" },
-  { title: "Ajuda", icon: HelpCircle, url: "/admin/ajuda" },
 ];
 
 const documentosSubItems = [
@@ -31,7 +29,7 @@ export const AdminSidebar = () => {
 
   return (
     <aside
-      className="group fixed bottom-4 left-4 top-20 mt-2 z-40 w-[67px] rounded-2xl bg-slate-800 transition-all duration-300 hover:w-56"
+      className="group fixed bottom-4 left-4 top-20 mt-2 z-40 w-[67px] rounded-2xl bg-slate-800 transition-all duration-300 hover:w-56 hidden md:block"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={handleMouseLeave}
     >

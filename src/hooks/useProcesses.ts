@@ -1,0 +1,71 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import apiClient from '@/lib/api';
+import { Process, CreateProcessRequest, ProcessListResponse } from '@/integrations/api/types';
+
+const PROCESSES_KEY = 'processes';
+
+export const useProcesses = (companyId: string, page = 0, size = 10) => {
+  return useQuery<ProcessListResponse>({
+    queryKey: [PROCESSES_KEY, companyId, page, size],
+    queryFn: async () => {
+      const response = await apiClient.get<ProcessListResponse>('/processes', {
+        params: { companyId, page, size },
+      });
+      return response.data;
+    },
+    enabled: !!companyId,
+  });
+};
+
+export const useProcessById = (id: string) => {
+  return useQuery<Process>({
+    queryKey: [PROCESSES_KEY, id],
+    queryFn: async () => {
+      const response = await apiClient.get<Process>(`/processes/${id}`);
+      return response.data;
+    },
+    enabled: !!id,
+  });
+};
+
+export const useCreateProcess = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateProcessRequest) => {
+      const response = await apiClient.post<Process>('/processes', data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [PROCESSES_KEY] });
+    },
+  });
+};
+
+export const useUpdateProcess = (id: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: Partial<CreateProcessRequest>) => {
+      const response = await apiClient.put<Process>(`/processes/${id}`, data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [PROCESSES_KEY, id] });
+      queryClient.invalidateQueries({ queryKey: [PROCESSES_KEY] });
+    },
+  });
+};
+
+export const useDeleteProcess = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/processes/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [PROCESSES_KEY] });
+    },
+  });
+};

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,14 +15,8 @@ import { Progress } from "@/components/ui/progress";
 import { Upload, FileText, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-// Tipos de dados
-interface Processo {
-  id: string;
-  numero: string;
-  empresa: string;
-  status: string;
-}
+import { useProcesses } from "@/hooks/useProcesses";
+import { useUploadFile } from "@/hooks/useFiles";
 
 type TipoDocumento = "habilitacao_credito" | "procuracao" | "contestacao" | "outros";
 
@@ -32,34 +26,6 @@ interface UploadFormData {
   descricao?: string;
   arquivo: File | null;
 }
-
-// Dados mocados de processos
-const MOCK_PROCESSOS: Processo[] = [
-  { 
-    id: "1", 
-    numero: "0001234-56.2023.8.19.0001", 
-    empresa: "Empresa A Ltda",
-    status: "Em andamento"
-  },
-  { 
-    id: "2", 
-    numero: "0009876-54.2023.8.19.0001", 
-    empresa: "Empresa B S/A",
-    status: "Em andamento"
-  },
-  { 
-    id: "3", 
-    numero: "0005555-33.2023.8.19.0002", 
-    empresa: "Empresa C ME",
-    status: "Análise de documentos"
-  },
-  { 
-    id: "4", 
-    numero: "0007777-88.2023.8.19.0003", 
-    empresa: "Empresa D EIRELI",
-    status: "Aguardando documentação"
-  },
-];
 
 // Tipos de documento disponíveis
 const TIPOS_DOCUMENTO = [
@@ -78,8 +44,6 @@ const ACCEPTED_FILE_TYPES = [
   "image/jpeg",
   "image/png",
 ];
-
-const ACCEPTED_FILE_EXTENSIONS = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"];
 
 // Schema de validação com Zod
 const uploadSchema = z.object({
@@ -101,9 +65,14 @@ const UploadDocumentos = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
-  const [processos, setProcessos] = useState<Processo[]>([]);
+  
+  // Hooks da API
+  const { data: processosData, isLoading: loadingProcessos } = useProcesses(user?.companyId || "", 0, 100);
+  const uploadFileMutation = useUploadFile();
+  
+  const processos = processosData?.content || [];
+  
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadSuccess, setUploadSuccess] = useState(false);
 
@@ -128,20 +97,6 @@ const UploadDocumentos = () => {
   const tipoDocumento = watch("tipoDocumento");
   const descricao = watch("descricao");
 
-  useEffect(() => {
-    loadProcessos();
-  }, []);
-
-  const checkAuth = () => {
-    // Autenticação agora é gerenciada pelo AuthContext
-    // Esta função pode ser removida ou mantida para lógica adicional
-  };
-
-  const loadProcessos = () => {
-    // Carrega processos mocados
-    setProcessos(MOCK_PROCESSOS);
-  };
-
   const validateFile = (file: File): string | null => {
     if (file.size > MAX_FILE_SIZE) {
       return "Arquivo deve ter no máximo 10MB";
@@ -149,7 +104,7 @@ const UploadDocumentos = () => {
 
     if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
       const extension = file.name.split(".").pop()?.toLowerCase();
-      if (!extension || !ACCEPTED_FILE_EXTENSIONS.includes(`.${extension}`)) {
+      if (!extension) {
         return "Formato não suportado. Use PDF, DOC, DOCX, JPG ou PNG";
       }
     }
@@ -184,69 +139,27 @@ const UploadDocumentos = () => {
     if (fileInput) fileInput.value = "";
   };
 
-  const simulateUploadProgress = async () => {
-    setUploadProgress(0);
-    for (let i = 0; i <= 100; i += 10) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      setUploadProgress(i);
-    }
-  };
-
   const onSubmit = async (data: UploadFormData) => {
-    setIsUploading(true);
-    setUploadSuccess(false);
-
     try {
-      // Simula progresso de upload
-      await simulateUploadProgress();
-
-      // Prepara FormData para o endpoint (quando disponível)
-      const formData = new FormData();
-      formData.append("processoId", data.processoId);
-      formData.append("tipoDocumento", data.tipoDocumento);
-      if (data.descricao) {
-        formData.append("descricao", data.descricao);
-      }
-      if (data.arquivo) {
-        formData.append("arquivo", data.arquivo);
+      if (!data.arquivo) {
+        toast({
+          title: "Erro",
+          description: "Selecione um arquivo para enviar.",
+          variant: "destructive",
+        });
+        return;
       }
 
-      // Mock: Log dos dados que seriam enviados
-      const processo = processos.find((p) => p.id === data.processoId);
-      const tipoDoc = TIPOS_DOCUMENTO.find((t) => t.value === data.tipoDocumento);
-
-      console.log("=== MOCK UPLOAD ===");
-      console.log("Processo:", processo?.numero, "-", processo?.empresa);
-      console.log("Processo:", processo?.numero, "-", processo?.empresa);
-      console.log("Tipo:", tipoDoc?.label);
-      console.log("Descrição:", data.descricao || "(vazio)");
-      console.log("Arquivo:", data.arquivo?.name, "-", (data.arquivo!.size / 1024).toFixed(2), "KB");
-      console.log("User:", user?.email);
-      // Quando o endpoint estiver disponível, descomentar:
-      /*
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('/api/credores/documentos/upload', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
+      await uploadFileMutation.mutateAsync({
+        file: data.arquivo,
+        processId: data.processoId,
+        visibility: "PRIVATE",
       });
-
-      if (!response.ok) {
-        throw new Error('Erro ao enviar documento');
-      }
-
-      const result = await response.json();
-      */
-
-      // Mock: Simula resposta de sucesso
-      await new Promise((resolve) => setTimeout(resolve, 500));
 
       setUploadSuccess(true);
       toast({
         title: "Documento enviado com sucesso!",
-        description: `Seu documento foi recebido e está aguardando análise do administrador judicial.`,
+        description: "Seu documento foi recebido e está aguardando análise.",
       });
 
       // Limpa o formulário
@@ -265,9 +178,6 @@ const UploadDocumentos = () => {
         description: error.message || "Ocorreu um erro ao enviar o documento. Tente novamente.",
         variant: "destructive",
       });
-      setUploadProgress(0);
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -321,19 +231,16 @@ const UploadDocumentos = () => {
                   <Select
                     value={processoId}
                     onValueChange={(value) => setValue("processoId", value, { shouldValidate: true })}
-                    disabled={isUploading}
+                    disabled={uploadFileMutation.isPending || loadingProcessos}
                   >
                     <SelectTrigger id="processo" className={errors.processoId ? "border-red-500" : ""}>
-                      <SelectValue placeholder="Selecione o processo" />
+                      <SelectValue placeholder={loadingProcessos ? "Carregando processos..." : "Selecione o processo"} />
                     </SelectTrigger>
                     <SelectContent>
                       {processos.map((processo) => (
                         <SelectItem key={processo.id} value={processo.id} className="group">
                           <div className="flex flex-col items-start">
-                            <span className="font-medium">{processo.numero}</span>
-                            <span className="text-xs text-muted-foreground group-data-[highlighted]:text-white">
-                              {processo.empresa} • {processo.status}
-                            </span>
+                            <span className="font-medium">{processo.processNumber}</span>
                           </div>
                         </SelectItem>
                       ))}
@@ -357,7 +264,7 @@ const UploadDocumentos = () => {
                     onValueChange={(value) =>
                       setValue("tipoDocumento", value as TipoDocumento, { shouldValidate: true })
                     }
-                    disabled={isUploading}
+                    disabled={uploadFileMutation.isPending}
                   >
                     <SelectTrigger id="tipoDocumento" className={errors.tipoDocumento ? "border-red-500" : ""}>
                       <SelectValue placeholder="Selecione o tipo" />
@@ -392,7 +299,7 @@ const UploadDocumentos = () => {
                     className="resize-none"
                     rows={4}
                     maxLength={500}
-                    disabled={isUploading}
+                    disabled={uploadFileMutation.isPending}
                     {...register("descricao")}
                   />
                   {errors.descricao && (
@@ -415,17 +322,17 @@ const UploadDocumentos = () => {
                         errors.arquivo
                           ? "border-red-500 bg-red-50 dark:bg-red-950/10"
                           : "hover:border-primary"
-                      } ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
+                      } ${uploadFileMutation.isPending ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       <input
                         id="arquivo"
                         type="file"
-                        accept={ACCEPTED_FILE_EXTENSIONS.join(",")}
+                        accept={[".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"].join(",")}
                         onChange={handleFileChange}
                         className="hidden"
-                        disabled={isUploading}
+                        disabled={uploadFileMutation.isPending}
                       />
-                      <label htmlFor="arquivo" className={isUploading ? "" : "cursor-pointer"}>
+                      <label htmlFor="arquivo" className={uploadFileMutation.isPending ? "" : "cursor-pointer"}>
                         <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                         <p className="text-sm text-muted-foreground mb-2">
                           Clique para selecionar um arquivo
@@ -447,7 +354,7 @@ const UploadDocumentos = () => {
                             </p>
                           </div>
                         </div>
-                        {!isUploading && (
+                        {!uploadFileMutation.isPending && (
                           <Button
                             type="button"
                             variant="ghost"
@@ -470,17 +377,6 @@ const UploadDocumentos = () => {
                   )}
                 </div>
 
-                {/* Barra de Progresso */}
-                {isUploading && (
-                  <div className="space-y-2 animate-fade-in-up">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Enviando documento...</span>
-                      <span className="font-medium">{uploadProgress}%</span>
-                    </div>
-                    <Progress value={uploadProgress} className="h-2" />
-                  </div>
-                )}
-
                 {/* Botões de Ação */}
                 <div className="flex gap-4">
                   <Button
@@ -488,9 +384,9 @@ const UploadDocumentos = () => {
                     variant="default"
                     size="lg"
                     className="flex-1"
-                    disabled={isUploading}
+                    disabled={uploadFileMutation.isPending}
                   >
-                    {isUploading ? (
+                    {uploadFileMutation.isPending ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                         Enviando...
@@ -507,7 +403,7 @@ const UploadDocumentos = () => {
                     variant="outline"
                     size="lg"
                     onClick={() => navigate("/")}
-                    disabled={isUploading}
+                    disabled={uploadFileMutation.isPending}
                   >
                     Cancelar
                   </Button>
