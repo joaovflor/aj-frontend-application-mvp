@@ -419,8 +419,9 @@ const AdminUsuarios = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleExcluir(usuario)}
-                                title="Excluir"
+                                title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
                                 className="text-destructive hover:text-destructive"
+                                disabled={usuario.id === user?.id}
                               >
                                 <Trash2 className="w-4 h-4" />
                               </Button>
@@ -469,6 +470,8 @@ const AdminUsuarios = () => {
                             variant="destructive"
                             size="sm"
                             onClick={() => handleExcluir(usuario)}
+                            disabled={usuario.id === user?.id}
+                            title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
