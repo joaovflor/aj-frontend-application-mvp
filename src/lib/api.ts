@@ -44,13 +44,16 @@ apiClient.interceptors.response.use(
         break;
       case 401:
         console.error('Unauthorized - Token inválido ou expirado');
+        // Limpa TUDO do localStorage
         localStorage.removeItem('authToken');
         localStorage.removeItem('authUser');
-        // Redirecionar para login
-        window.location.href = '/auth';
+        // Força reload completo da página (evita cache)
+        window.location.replace('/auth');
         break;
       case 403:
         console.error('Forbidden - Você não tem permissão para acessar este recurso');
+        // Redireciona usuários sem permissão para a página inicial
+        window.location.replace('/');
         break;
       case 404:
         console.error('Not Found - Recurso não encontrado');

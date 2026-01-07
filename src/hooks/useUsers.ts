@@ -13,6 +13,12 @@ export const useUsers = (page = 0, size = 10) => {
       });
       return response.data;
     },
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 3;
+    },
   });
 };
 
