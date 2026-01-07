@@ -8,12 +8,24 @@ export const useProcesses = (companyId: string, page = 0, size = 10) => {
   return useQuery<ProcessListResponse>({
     queryKey: [PROCESSES_KEY, companyId, page, size],
     queryFn: async () => {
-      const response = await apiClient.get<ProcessListResponse>('/processes', {
-        params: { companyId, page, size },
+      const response = await apiClient.request<ProcessListResponse>({
+        method: 'GET',
+        url: '/processes',
+        data: {
+          companyId,
+          page,
+          size
+        }
       });
       return response.data;
     },
     enabled: !!companyId,
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 3;
+    },
   });
 };
 

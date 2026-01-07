@@ -12,9 +12,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { Upload, FileText, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Upload, FileText, X, CheckCircle2, AlertCircle, Loader2, HelpCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useProcesses } from "@/hooks/useProcesses";
 import { useUploadFile } from "@/hooks/useFiles";
 
@@ -67,10 +72,18 @@ const UploadDocumentos = () => {
   const { user } = useAuth();
   
   // Hooks da API
-  const { data: processosData, isLoading: loadingProcessos } = useProcesses(user?.companyId || "", 0, 100);
+  const { data: processosData, isLoading: loadingProcessos, error: processosError } = useProcesses(user?.companyId || "", 0, 100);
   const uploadFileMutation = useUploadFile();
-  
+
   const processos = processosData?.content || [];
+
+  // Debug
+  console.log('User completo:', user);
+  console.log('User companyId:', user?.companyId);
+  console.log('Processos data:', processosData);
+  console.log('Processos array:', processos);
+  console.log('Loading processos:', loadingProcessos);
+  console.log('Error processos:', processosError);
   
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -225,9 +238,34 @@ const UploadDocumentos = () => {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 {/* Campo: Processo */}
                 <div className="space-y-2">
-                  <Label htmlFor="processo" className="flex items-center gap-1">
-                    Processo <span className="text-red-500">*</span>
-                  </Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="processo" className="flex items-center gap-1">
+                      Processo <span className="text-red-500">*</span>
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <HelpCircle className="w-4 h-4" />
+                          <span className="hidden sm:inline">Não encontrou seu processo?</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <p className="text-sm">
+                          Não encontrou o seu processo?{" "}
+                          <a
+                            href="mailto:contato@ajjudicial.com.br?subject=Solicita%C3%A7%C3%A3o%20de%20Cadastro%20de%20Processo"
+                            className="font-medium text-primary hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            Solicite através do email
+                          </a>
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                   <Select
                     value={processoId}
                     onValueChange={(value) => setValue("processoId", value, { shouldValidate: true })}
@@ -237,13 +275,30 @@ const UploadDocumentos = () => {
                       <SelectValue placeholder={loadingProcessos ? "Carregando processos..." : "Selecione o processo"} />
                     </SelectTrigger>
                     <SelectContent>
-                      {processos.map((processo) => (
-                        <SelectItem key={processo.id} value={processo.id} className="group">
-                          <div className="flex flex-col items-start">
-                            <span className="font-medium">{processo.processNumber}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
+                      {processos.length === 0 ? (
+                        <div className="py-6 px-4 text-center">
+                          <FileText className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
+                          <p className="text-sm font-medium mb-1">Nenhum processo cadastrado</p>
+                          <p className="text-xs text-muted-foreground mb-3">
+                            Você ainda não possui processos vinculados à sua conta.
+                          </p>
+                          <a
+                            href="mailto:contato@ajjudicial.com.br?subject=Solicita%C3%A7%C3%A3o%20de%20Cadastro%20de%20Processo"
+                            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            <HelpCircle className="w-3 h-3" />
+                            Solicitar cadastro de processo
+                          </a>
+                        </div>
+                      ) : (
+                        processos.map((processo) => (
+                          <SelectItem key={processo.id} value={processo.id} className="group">
+                            <div className="flex flex-col items-start">
+                              <span className="font-medium">{processo.processNumber}</span>
+                            </div>
+                          </SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                   {errors.processoId && (

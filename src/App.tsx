@@ -14,6 +14,8 @@ import RecuperacoesJudiciais from "./pages/RecuperacoesJudiciais/RecuperacoesJud
 import UploadDocumentos from "./pages/UploadDocumentos";
 import AdminDashboard from "./pages/Admin/Dashboard";
 import AdminDocumentosPendentes from "./pages/Admin/DocumentosPendentes";
+import AdminDocumentosAprovados from "./pages/Admin/DocumentosAprovados";
+import AdminDocumentosRejeitados from "./pages/Admin/DocumentosRejeitados";
 import AdminUsuarios from "./pages/Admin/Usuarios";
 import NotFound from "./pages/NotFound";
 
@@ -22,7 +24,7 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <TooltipProvider>
+      <TooltipProvider delayDuration={150}>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -61,21 +63,37 @@ const App = () => (
                 </ProtectedRoute>
               } 
             />
-            <Route 
-              path="/admin/documentos-pendentes" 
+            <Route
+              path="/admin/documentos-pendentes"
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminDocumentosPendentes />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/admin/usuarios" 
+            <Route
+              path="/admin/documentos-aprovados"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminDocumentosAprovados />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/documentos-rejeitados"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminDocumentosRejeitados />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/usuarios"
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminUsuarios />
                 </ProtectedRoute>
-              } 
+              }
             />
             
             {/* 404 */}

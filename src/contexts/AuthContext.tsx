@@ -5,6 +5,7 @@ interface User {
   email: string;
   name: string;
   tipo: "credor" | "administrador";
+  companyId?: string;
 }
 
 interface AuthContextType {
@@ -108,6 +109,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         email: userApiData.email,
         name: userApiData.name,
         tipo: userApiData.role === 'ADMIN' ? 'administrador' : 'credor',
+        companyId: userApiData.companyId,
       };
 
       // Armazena os dados do usuário
