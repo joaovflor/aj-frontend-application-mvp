@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { 
-  Users, 
+import {
+  Users,
   Search,
   Plus,
   Edit,
@@ -18,10 +18,12 @@ import {
   Mail,
   Calendar,
   X,
-  Loader2
+  Loader2,
+  Building2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUsers, useCreateUser, useUpdateUser, useDeleteUser } from "@/hooks/useUsers";
+import { useCompanies, useCreateCompany } from "@/hooks/useCompanies";
 import { User, CreateUserRequest, UpdateUserRequest } from "@/integrations/api/types";
 import {
   Dialog,
@@ -46,11 +48,14 @@ const AdminUsuarios = () => {
   
   // Hooks da API
   const { data: usuariosData, isLoading, error } = useUsers(0, 100);
+  const { data: empresasData, isLoading: loadingEmpresas } = useCompanies(0, 100);
   const createUserMutation = useCreateUser();
-  const updateUserMutation = useUpdateUser("");
+  const updateUserMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
-  
+  const createCompanyMutation = useCreateCompany();
+
   const usuarios = usuariosData?.content || [];
+  const empresas = empresasData?.content || [];
   
   const [busca, setBusca] = useState("");
   const [filtroRole, setFiltroRole] = useState<string>("todos");
@@ -70,6 +75,15 @@ const AdminUsuarios = () => {
     email: "",
     password: "",
     role: "USER" as "USER" | "ADMIN",
+    companyId: "",
+  });
+
+  // Estado do formulário de criar empresa
+  const [showCreateCompany, setShowCreateCompany] = useState(false);
+  const [newCompanyData, setNewCompanyData] = useState({
+    name: "",
+    cnpj: "",
+    razaoSocial: "",
   });
 
   // Filtros
@@ -124,8 +138,52 @@ const AdminUsuarios = () => {
       email: "",
       password: "",
       role: "USER",
+      companyId: "",
+    });
+    setShowCreateCompany(false);
+    setNewCompanyData({
+      name: "",
+      cnpj: "",
+      razaoSocial: "",
     });
     setDialogOpen(true);
+  };
+
+  const handleCriarEmpresa = async () => {
+    if (!newCompanyData.name) {
+      toast({
+        title: "Campo obrigatório",
+        description: "O nome da empresa é obrigatório.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const novaEmpresa = await createCompanyMutation.mutateAsync(newCompanyData);
+
+      toast({
+        title: "Empresa criada!",
+        description: `${newCompanyData.name} foi adicionada com sucesso.`,
+      });
+
+      // Seleciona automaticamente a empresa criada
+      setFormData({ ...formData, companyId: novaEmpresa.id });
+
+      // Fecha o formulário de criar empresa
+      setShowCreateCompany(false);
+      setNewCompanyData({
+        name: "",
+        cnpj: "",
+        razaoSocial: "",
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível criar a empresa.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleEditar = (usuario: User) => {
@@ -136,6 +194,7 @@ const AdminUsuarios = () => {
       email: usuario.email,
       password: "",
       role: usuario.role,
+      companyId: usuario.companyId || "",
     });
     setDialogOpen(true);
   };
@@ -150,6 +209,15 @@ const AdminUsuarios = () => {
       toast({
         title: "Campos obrigatórios",
         description: "Nome e email são obrigatórios.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (dialogMode === "create" && !formData.companyId) {
+      toast({
+        title: "Empresa obrigatória",
+        description: "Selecione uma empresa para o usuário.",
         variant: "destructive"
       });
       return;
@@ -180,7 +248,7 @@ const AdminUsuarios = () => {
           email: formData.email,
           password: formData.password,
           role: formData.role,
-          companyId: user?.id || "", // Assumindo que user?.id é a companyId
+          companyId: formData.companyId,
         };
         await createUserMutation.mutateAsync(requestData);
         
@@ -193,6 +261,7 @@ const AdminUsuarios = () => {
           name: formData.name,
           email: formData.email,
           role: formData.role,
+          companyId: formData.companyId || undefined,
         };
 
         // Só inclui a senha se foi fornecida
@@ -208,8 +277,11 @@ const AdminUsuarios = () => {
           requestData.password = formData.password;
         }
 
-        await updateUserMutation.mutateAsync(requestData);
-        
+        await updateUserMutation.mutateAsync({
+          id: selectedUser.id,
+          data: requestData
+        });
+
         toast({
           title: "Usuário atualizado!",
           description: `Os dados de ${formData.name} foram atualizados.`,
@@ -383,102 +455,119 @@ const AdminUsuarios = () => {
                       <TableRow>
                         <TableHead>Nome</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Empresa</TableHead>
                         <TableHead>Papel</TableHead>
                         {/* <TableHead>Cadastro</TableHead> */}
                         <TableHead className="text-right">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {usuariosFiltrados.map((usuario) => (
-                        <TableRow key={usuario.id} className="hover:bg-muted/50">
-                          <TableCell className="font-medium">{usuario.name}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Mail className="w-4 h-4 text-muted-foreground" />
-                              {usuario.email}
-                            </div>
-                          </TableCell>
-                          <TableCell>{getRoleBadge(usuario.role)}</TableCell>
-                          {/* <TableCell className="text-sm">
-                            <div className="flex items-center gap-2">
-                              <Calendar className="w-4 h-4 text-muted-foreground" />
-                              {formatarData(usuario.createdAt)}
-                            </div>
-                          </TableCell> */}
-                          <TableCell>
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditar(usuario)}
-                                title="Editar"
-                              >
-                                <Edit className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleExcluir(usuario)}
-                                title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
-                                className="text-destructive hover:text-destructive"
-                                disabled={usuario.id === user?.id}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {usuariosFiltrados.map((usuario) => {
+                        const empresa = empresas.find(e => e.id === usuario.companyId);
+                        return (
+                          <TableRow key={usuario.id} className="hover:bg-muted/50">
+                            <TableCell className="font-medium">{usuario.name}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Mail className="w-4 h-4 text-muted-foreground" />
+                                {usuario.email}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Building2 className="w-4 h-4 text-primary" />
+                                {empresa?.name || "Não atribuída"}
+                              </div>
+                            </TableCell>
+                            <TableCell>{getRoleBadge(usuario.role)}</TableCell>
+                            {/* <TableCell className="text-sm">
+                              <div className="flex items-center gap-2">
+                                <Calendar className="w-4 h-4 text-muted-foreground" />
+                                {formatarData(usuario.createdAt)}
+                              </div>
+                            </TableCell> */}
+                            <TableCell>
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditar(usuario)}
+                                  title="Editar"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleExcluir(usuario)}
+                                  title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
+                                  className="text-destructive hover:text-destructive"
+                                  disabled={usuario.id === user?.id}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
 
                 {/* Cards Mobile */}
                 <div className="grid gap-4 md:hidden">
-                  {usuariosFiltrados.map((usuario) => (
-                    <Card key={usuario.id}>
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <CardTitle className="text-base">{usuario.name}</CardTitle>
-                            <CardDescription className="text-sm mt-1">
-                              {usuario.email}
-                            </CardDescription>
+                  {usuariosFiltrados.map((usuario) => {
+                    const empresa = empresas.find(e => e.id === usuario.companyId);
+                    return (
+                      <Card key={usuario.id}>
+                        <CardHeader className="pb-3">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-base">{usuario.name}</CardTitle>
+                              <CardDescription className="text-sm mt-1">
+                                {usuario.email}
+                              </CardDescription>
+                            </div>
+                            <div className="flex gap-2">
+                              {getRoleBadge(usuario.role)}
+                            </div>
                           </div>
-                          <div className="flex gap-2">
-                            {getRoleBadge(usuario.role)}
+                        </CardHeader>
+                        <CardContent className="space-y-2 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">Empresa:</span>{" "}
+                            {empresa?.name || "Não atribuída"}
                           </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-2 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Cadastro:</span>{" "}
-                          {formatarData(usuario.createdAt)}
-                        </div>
-                        
-                        <div className="flex gap-2 pt-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleEditar(usuario)}
-                            className="flex-1"
-                          >
-                            <Edit className="w-4 h-4 mr-1" />
-                            Editar
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleExcluir(usuario)}
-                            disabled={usuario.id === user?.id}
-                            title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                          <div>
+                            <span className="text-muted-foreground">Cadastro:</span>{" "}
+                            {formatarData(usuario.createdAt)}
+                          </div>
+
+                          <div className="flex gap-2 pt-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditar(usuario)}
+                              className="flex-1"
+                            >
+                              <Edit className="w-4 h-4 mr-1" />
+                              Editar
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleExcluir(usuario)}
+                              disabled={usuario.id === user?.id}
+                              title={usuario.id === user?.id ? "Você não pode excluir seu próprio usuário" : "Excluir"}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -488,7 +577,7 @@ const AdminUsuarios = () => {
 
       {/* Modal de Criar/Editar */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {dialogMode === "create" ? "Novo Usuário" : "Editar Usuário"}
@@ -533,6 +622,128 @@ const AdminUsuarios = () => {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="company">Empresa *</Label>
+                {!showCreateCompany && dialogMode === "create" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateCompany(true)}
+                    className="text-xs text-primary hover:underline flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Criar empresa
+                  </button>
+                )}
+              </div>
+
+              {showCreateCompany ? (
+                  <div className="space-y-3 border rounded-lg p-4 bg-muted/30">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-medium">Nova Empresa</p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setShowCreateCompany(false);
+                          setNewCompanyData({ name: "", cnpj: "", razaoSocial: "" });
+                        }}
+                        className="h-6 w-6 p-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="newCompanyName" className="text-xs">Nome *</Label>
+                      <Input
+                        id="newCompanyName"
+                        placeholder="Nome da empresa"
+                        value={newCompanyData.name}
+                        onChange={(e) => setNewCompanyData({ ...newCompanyData, name: e.target.value })}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="newCompanyCnpj" className="text-xs">CNPJ</Label>
+                      <Input
+                        id="newCompanyCnpj"
+                        placeholder="00.000.000/0000-00"
+                        value={newCompanyData.cnpj}
+                        onChange={(e) => setNewCompanyData({ ...newCompanyData, cnpj: e.target.value })}
+                        className="h-9 text-sm"
+                        maxLength={18}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="newCompanyRazaoSocial" className="text-xs">Razão Social</Label>
+                      <Input
+                        id="newCompanyRazaoSocial"
+                        placeholder="Razão social da empresa"
+                        value={newCompanyData.razaoSocial}
+                        onChange={(e) => setNewCompanyData({ ...newCompanyData, razaoSocial: e.target.value })}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+
+                    <div className="flex gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setShowCreateCompany(false);
+                          setNewCompanyData({ name: "", cnpj: "", razaoSocial: "" });
+                        }}
+                        className="flex-1"
+                        disabled={createCompanyMutation.isPending}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleCriarEmpresa}
+                        className="flex-1"
+                        disabled={createCompanyMutation.isPending}
+                      >
+                        {createCompanyMutation.isPending && (
+                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        )}
+                        Criar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Select
+                    value={formData.companyId}
+                    onValueChange={(value) => setFormData({ ...formData, companyId: value })}
+                    disabled={loadingEmpresas}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={loadingEmpresas ? "Carregando empresas..." : "Selecione uma empresa"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {empresas.length === 0 ? (
+                        <div className="px-2 py-6 text-center text-sm text-muted-foreground">
+                          <Building2 className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                          <p>Nenhuma empresa cadastrada</p>
+                        </div>
+                      ) : (
+                        empresas.map((empresa) => (
+                          <SelectItem key={empresa.id} value={empresa.id}>
+                            {empresa.name}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
             </div>
 
             <div className="space-y-2">

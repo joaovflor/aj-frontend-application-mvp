@@ -57,16 +57,16 @@ export const useCreateUser = () => {
   });
 };
 
-export const useUpdateUser = (id: string) => {
+export const useUpdateUser = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: UpdateUserRequest) => {
+    mutationFn: async ({ id, data }: { id: string; data: UpdateUserRequest }) => {
       const response = await apiClient.put<User>(`/users/${id}`, data);
       return response.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [USERS_KEY, id] });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: [USERS_KEY, variables.id] });
       queryClient.invalidateQueries({ queryKey: [USERS_KEY] });
     },
   });

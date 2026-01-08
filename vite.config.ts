@@ -30,6 +30,10 @@ export default defineConfig(({ mode }) => ({
         target: process.env.VITE_API_BASE_URL || "https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com",
         changeOrigin: true,
       },
+      "/companies": {
+        target: process.env.VITE_API_BASE_URL || "https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com",
+        changeOrigin: true,
+      },
     },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),

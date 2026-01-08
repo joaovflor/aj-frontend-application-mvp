@@ -1,3 +1,54 @@
+// Empresas
+export interface Company {
+  id: string;
+  name: string;
+  cnpj?: string;
+  razaoSocial?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCompanyRequest {
+  name: string;
+  cnpj?: string;
+  razaoSocial?: string;
+}
+
+export interface UpdateCompanyRequest {
+  name?: string;
+  cnpj?: string;
+  razaoSocial?: string;
+}
+
+export interface CompanyListResponse {
+  content: Company[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+    sort: {
+      sorted: boolean;
+      empty: boolean;
+      unsorted: boolean;
+    };
+    offset: number;
+    paged: boolean;
+    unpaged: boolean;
+  };
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  size: number;
+  number: number;
+  sort: {
+    sorted: boolean;
+    empty: boolean;
+    unsorted: boolean;
+  };
+  numberOfElements: number;
+  first: boolean;
+  empty: boolean;
+}
+
 // Processos
 export interface Process {
   id: string;
@@ -65,6 +116,7 @@ export interface UpdateUserRequest {
   email?: string;
   password?: string;
   role?: 'ADMIN' | 'USER';
+  companyId?: string;
 }
 
 export interface UserListResponse {

@@ -5,6 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Scale, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -153,9 +159,21 @@ const Auth = () => {
                     <input type="checkbox" className="rounded border-input" />
                     <span className="text-muted-foreground">Lembrar-me</span>
                   </label>
-                  <Link to="/recuperar-senha" className="text-primary hover:underline">
-                    Esqueceu a senha?
-                  </Link>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <a
+                          href="mailto:contato@ajjudicial.com.br?subject=Solicita%C3%A7%C3%A3o%20de%20Altera%C3%A7%C3%A3o%20de%20Senha"
+                          className="text-primary hover:underline"
+                        >
+                          Esqueceu a senha?
+                        </a>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Entre em contato via email para solicitar alteração de senha</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
                 <Button
                   type="submit"

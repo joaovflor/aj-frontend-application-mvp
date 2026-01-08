@@ -17,6 +17,7 @@ import AdminDocumentosPendentes from "./pages/Admin/DocumentosPendentes";
 import AdminDocumentosAprovados from "./pages/Admin/DocumentosAprovados";
 import AdminDocumentosRejeitados from "./pages/Admin/DocumentosRejeitados";
 import AdminUsuarios from "./pages/Admin/Usuarios";
+import AdminEmpresas from "./pages/Admin/Empresas";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -95,7 +96,15 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            
+            <Route
+              path="/admin/empresas"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminEmpresas />
+                </ProtectedRoute>
+              }
+            />
+
             {/* 404 */}
             <Route path="*" element={<NotFound />} />
           </Routes>

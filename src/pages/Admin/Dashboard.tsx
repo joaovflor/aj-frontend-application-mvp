@@ -174,13 +174,6 @@ const AdminDashboard = () => {
                   <p className="text-sm font-medium">Documentos Pendentes</p>
                   <p className="text-xs text-muted-foreground">Revisar arquivos enviados</p>
                 </button>
-                <button
-                  onClick={() => navigate('/upload')}
-                  className="w-full text-left p-2 hover:bg-muted rounded-lg transition"
-                >
-                  <p className="text-sm font-medium">Upload de Documentos</p>
-                  <p className="text-xs text-muted-foreground">Enviar novos arquivos</p>
-                </button>
               </CardContent>
             </Card>
           </div>
