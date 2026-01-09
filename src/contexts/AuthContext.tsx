@@ -63,8 +63,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const login = async (login: string, password: string) => {
     try {
-      // Chamada à API via proxy (evita CORS)
-      const response = await fetch(`/auth/login`, {
+      // Detecta o ambiente e usa a URL correta
+      const getApiUrl = (path: string) => {
+        if (import.meta.env.PROD) {
+          const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com';
+          return `${baseUrl}${path}`;
+        }
+        // Em desenvolvimento, usa URLs relativas para passar pelo proxy do Vite
+        return path;
+      };
+
+      // Chamada à API
+      const response = await fetch(getApiUrl('/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login, password })
@@ -88,7 +98,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setToken(token);
 
       // Busca os dados completos do usuário usando o endpoint /users/me
-      const userResponse = await fetch(`/users/me`, {
+      const userResponse = await fetch(getApiUrl('/users/me'), {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

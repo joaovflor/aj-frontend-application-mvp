@@ -1,7 +1,16 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-// Use URLs relativas para passar pelo proxy do Vite
-const API_BASE_URL = '';
+// Detecta o ambiente e retorna a URL base correta
+const getApiBaseUrl = () => {
+  // Em produção, usa a variável de ambiente ou a URL padrão da API
+  if (import.meta.env.PROD) {
+    return import.meta.env.VITE_API_BASE_URL || 'https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com';
+  }
+  // Em desenvolvimento, usa URLs relativas para passar pelo proxy do Vite
+  return '';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
