@@ -77,7 +77,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       const data = await response.json();
 
-      console.log('Resposta da API:', data);
       const token = data.token || data.access_token;
 
       if (!token) {
@@ -102,14 +101,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       const userApiData = await userResponse.json();
-      console.log('Dados do usuário (API):', userApiData);
 
       const userData: User = {
         id: userApiData.id,
         email: userApiData.email,
         name: userApiData.name,
         tipo: userApiData.role === 'ADMIN' ? 'administrador' : 'credor',
-        companyId: userApiData.companyId,
+        companyId: userApiData.companyId || data.companyId,
       };
 
       // Armazena os dados do usuário

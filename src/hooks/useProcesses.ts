@@ -8,15 +8,15 @@ export const useProcesses = (companyId: string, page = 0, size = 10) => {
   return useQuery<ProcessListResponse>({
     queryKey: [PROCESSES_KEY, companyId, page, size],
     queryFn: async () => {
+      console.log('useProcesses - Fazendo requisição com companyId:', companyId);
       const response = await apiClient.request<ProcessListResponse>({
         method: 'GET',
         url: '/processes',
         data: {
-          companyId,
-          page,
-          size
+          companyId
         }
       });
+      console.log('useProcesses - Resposta recebida:', response.data);
       return response.data;
     },
     enabled: !!companyId,

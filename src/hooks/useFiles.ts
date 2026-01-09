@@ -43,6 +43,13 @@ export const useUploadFile = () => {
         formData.append('visibility', data.visibility);
       }
 
+      // Debug log
+      console.log('[useUploadFile] Enviando dados:');
+      console.log('- File:', data.file.name, '(', data.file.size, 'bytes )');
+      console.log('- ProcessId:', data.processId);
+      console.log('- Visibility:', data.visibility);
+      console.log('- FormData entries:', Array.from(formData.entries()));
+
       const response = await apiClient.post<FileUploadResponse>('/files', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',

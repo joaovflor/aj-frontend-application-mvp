@@ -76,14 +76,6 @@ const UploadDocumentos = () => {
   const uploadFileMutation = useUploadFile();
 
   const processos = processosData?.content || [];
-
-  // Debug
-  console.log('User completo:', user);
-  console.log('User companyId:', user?.companyId);
-  console.log('Processos data:', processosData);
-  console.log('Processos array:', processos);
-  console.log('Loading processos:', loadingProcessos);
-  console.log('Error processos:', processosError);
   
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
