@@ -74,7 +74,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       };
 
       // Chamada à API
-      const response = await fetch(getApiUrl('/auth/login'), {
+      const response = await fetch('https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com' + '/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login, password })
