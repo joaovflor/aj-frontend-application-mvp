@@ -48,7 +48,7 @@ export const useCreateUser = () => {
 
   return useMutation({
     mutationFn: async (data: CreateUserRequest) => {
-      const response = await apiClient.post<User>('/users', data);
+      const response = await apiClient.post<User>('/auth/signup', data);
       return response.data;
     },
     onSuccess: () => {
