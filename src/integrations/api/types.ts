@@ -54,6 +54,7 @@ export interface Process {
   id: string;
   processNumber: string;
   companyId: string;
+  openDate?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +62,7 @@ export interface Process {
 export interface CreateProcessRequest {
   processNumber: string;
   companyId: string;
+  openDate?: string;
 }
 
 export interface ProcessListResponse {

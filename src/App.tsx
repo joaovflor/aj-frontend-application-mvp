@@ -11,6 +11,7 @@ import Sobre from "./pages/Sobre";
 import Servicos from "./pages/Servicos";
 import Contato from "./pages/Contato";
 import RecuperacoesJudiciais from "./pages/RecuperacoesJudiciais/RecuperacoesJudiciais";
+import DetalhesProcesso from "./pages/Processo/Detalhes";
 import UploadDocumentos from "./pages/UploadDocumentos";
 import AdminDashboard from "./pages/Admin/Dashboard";
 import AdminDocumentosPendentes from "./pages/Admin/DocumentosPendentes";
@@ -36,33 +37,41 @@ const App = () => (
             <Route path="/sobre" element={<Sobre />} />
             <Route path="/servicos" element={<Servicos />} />
             <Route path="/contato" element={<Contato />} />
-            
+
             {/* Rotas Protegidas - Credores */}
-            <Route 
-              path="/upload-documentos" 
+            <Route
+              path="/upload-documentos"
               element={
                 <ProtectedRoute>
                   <UploadDocumentos />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/recuperacoes-judiciais" 
+            <Route
+              path="/recuperacoes-judiciais"
               element={
                 <ProtectedRoute>
                   <RecuperacoesJudiciais />
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+            <Route
+              path="/processo/:id"
+              element={
+                <ProtectedRoute>
+                  <DetalhesProcesso />
+                </ProtectedRoute>
+              }
+            />
+
             {/* Rotas Protegidas - Administrador */}
-            <Route 
-              path="/admin/dashboard" 
+            <Route
+              path="/admin/dashboard"
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminDashboard />
                 </ProtectedRoute>
-              } 
+              }
             />
             <Route
               path="/admin/documentos-pendentes"
