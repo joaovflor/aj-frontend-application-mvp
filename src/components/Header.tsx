@@ -54,7 +54,7 @@ const Header = () => {
 
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "backdrop-blur-lg bg-background/95 border-b border-border shadow-elegant" : "bg-background/80 backdrop-blur-md"}`}>
-      <div className="p-6 mx-auto flex items-center justify-between">
+      <div className="p-4 mx-auto flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-6 group">
           <Scale className="h-8 w-8 text-primary" />
