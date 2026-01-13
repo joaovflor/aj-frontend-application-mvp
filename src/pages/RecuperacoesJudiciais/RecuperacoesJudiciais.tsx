@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -14,15 +13,14 @@ import {
   ChevronLeft,
   ChevronRight
 } from "lucide-react";
-import { useProcesses } from "@/hooks/useProcesses";
+import { useAllProcesses } from "@/hooks/useProcesses";
 import { useCompanies } from "@/hooks/useCompanies";
 
 const RecuperacoesJudiciais = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
-  // Hooks da API
-  const { data: processosData, isLoading: isLoadingProcessos } = useProcesses(user?.companyId || "", 0, 100);
+  // Hooks da API - Buscando TODOS os processos sem filtro de empresa
+  const { data: processosData, isLoading: isLoadingProcessos } = useAllProcesses(0, 1000);
   const { data: companiesData, isLoading: isLoadingCompanies } = useCompanies(0, 100);
 
   const isLoading = isLoadingProcessos || isLoadingCompanies;

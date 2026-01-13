@@ -85,7 +85,7 @@ const AdminDashboard = () => {
             </Card>
 
             {/* Total Processos */}
-            <Card className="hover:shadow-md transition-shadow">
+            <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate('/admin/processos')}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Total de Processos
@@ -166,6 +166,13 @@ const AdminDashboard = () => {
                 >
                   <p className="text-sm font-medium">Gerenciar Usuários</p>
                   <p className="text-xs text-muted-foreground">Adicionar, editar ou excluir usuários</p>
+                </button>
+                <button
+                  onClick={() => navigate('/admin/processos')}
+                  className="w-full text-left p-2 hover:bg-muted rounded-lg transition"
+                >
+                  <p className="text-sm font-medium">Gerenciar Processos</p>
+                  <p className="text-xs text-muted-foreground">Administrar processos judiciais</p>
                 </button>
                 <button
                   onClick={() => navigate('/admin/documentos-pendentes')}

@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api';
-import { File, FileUploadResponse, FileDownloadResponse, UpdateFileVisibilityRequest, FileListResponse } from '@/integrations/api/types';
+import {
+  File,
+  FileUploadResponse,
+  FileDownloadResponse,
+  UpdateFileVisibilityRequest,
+  FileListResponse,
+  InitUploadRequest,
+  InitUploadResponse,
+  UpdateFileStatusRequest
+} from '@/integrations/api/types';
 
 const FILES_KEY = 'files';
 
@@ -95,6 +104,92 @@ export const useDeleteFile = () => {
       await apiClient.delete(`/files/${id}`);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [FILES_KEY] });
+    },
+  });
+};
+
+// Novo fluxo de upload com Presigned URL
+export const useInitUpload = () => {
+  return useMutation({
+    mutationFn: async (data: InitUploadRequest) => {
+      const response = await apiClient.post<InitUploadResponse>('/files/init-upload', data);
+      return response.data;
+    },
+  });
+};
+
+export const useUpdateFileStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ fileId, status }: { fileId: string; status: 'PENDING' | 'UPLOADED' | 'FAILED' }) => {
+      const response = await apiClient.patch(`/files/${fileId}/status`, { status });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [FILES_KEY] });
+    },
+  });
+};
+
+export const useUploadFileWithPresignedUrl = () => {
+  const queryClient = useQueryClient();
+  const initUpload = useInitUpload();
+  const updateStatus = useUpdateFileStatus();
+
+  return useMutation({
+    mutationFn: async (data: {
+      file: globalThis.File;
+      processId: string;
+      visibility?: 'PUBLIC' | 'PRIVATE'
+    }) => {
+      const { file, processId, visibility = 'PRIVATE' } = data;
+
+      const initResponse = await initUpload.mutateAsync({
+        filename: file.name,
+        contentType: file.type,
+        size: file.size,
+        visibility,
+        processId,
+      });
+
+      const { fileId, uploadUrl } = initResponse;
+
+      try {
+        const uploadResponse = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': file.type,
+          },
+          body: file,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error(`Erro no upload para S3: ${uploadResponse.status}`);
+        }
+
+        await updateStatus.mutateAsync({
+          fileId,
+          status: 'UPLOADED',
+        });
+
+        return { fileId, success: true };
+      } catch (error) {
+        try {
+          await updateStatus.mutateAsync({
+            fileId,
+            status: 'FAILED',
+          });
+        } catch (statusError) {
+          console.error('Erro ao atualizar status para FAILED:', statusError);
+        }
+
+        throw error;
+      }
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: [FILES_KEY, variables.processId] });
       queryClient.invalidateQueries({ queryKey: [FILES_KEY] });
     },
   });
