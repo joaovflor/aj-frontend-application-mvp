@@ -14,14 +14,14 @@ import {
   ChevronRight
 } from "lucide-react";
 import { usePublicProcesses } from "@/hooks/useProcesses";
-import { useCompanies } from "@/hooks/useCompanies";
+import { usePublicCompanies } from "@/hooks/useCompanies";
 
 const RecuperacoesJudiciais = () => {
   const navigate = useNavigate();
 
   // Hooks da API - Buscando TODOS os processos públicos
   const { data: processosData, isLoading: isLoadingProcessos } = usePublicProcesses(0, 1000);
-  const { data: companiesData, isLoading: isLoadingCompanies } = useCompanies(0, 100);
+  const { data: companiesData, isLoading: isLoadingCompanies } = usePublicCompanies(0, 100);
 
   const isLoading = isLoadingProcessos || isLoadingCompanies;
 

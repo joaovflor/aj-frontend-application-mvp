@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import apiClient from '@/lib/api';
+import apiClient, { publicApiClient } from '@/lib/api';
 import { Company, CreateCompanyRequest, UpdateCompanyRequest, CompanyListResponse } from '@/integrations/api/types';
 
 const COMPANIES_KEY = 'companies';
@@ -71,6 +71,24 @@ export const useDeleteCompany = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [COMPANIES_KEY] });
+    },
+  });
+};
+
+export const usePublicCompanies = (page = 0, size = 100) => {
+  return useQuery<CompanyListResponse>({
+    queryKey: [COMPANIES_KEY, 'public', page, size],
+    queryFn: async () => {
+      const response = await publicApiClient.get<CompanyListResponse>('/companies/public', {
+        params: { page, size },
+      });
+      return response.data;
+    },
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 3;
     },
   });
 };

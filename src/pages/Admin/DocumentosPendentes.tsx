@@ -13,7 +13,6 @@ import {
   Search,
   Loader2,
   Check,
-  X,
   Eye
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useFiles, useDownloadFile, useUpdateFileVisibility, useUpdateFileStatus } from "@/hooks/useFiles";
+import { useFiles, useDownloadFile, useUpdateFileVisibility } from "@/hooks/useFiles";
 import type { File as APIFile } from "@/integrations/api/types";
 import { Badge } from "@/components/ui/badge";
 
@@ -46,7 +45,6 @@ const AdminDocumentosPendentes = () => {
   const { data: filesData, isLoading, refetch } = useFiles(undefined, 0, 100);
   const downloadFileMutation = useDownloadFile();
   const updateVisibilityMutation = useUpdateFileVisibility(selectedFile?.id || "");
-  const updateStatusMutation = useUpdateFileStatus();
 
   const arquivos: APIFile[] = useMemo(() => {
     const allFiles = filesData?.content || [];
@@ -140,14 +138,7 @@ const AdminDocumentosPendentes = () => {
     if (!selectedFile) return;
 
     try {
-      // Combina a lógica do João (visibilidade) com a minha (status)
-      await Promise.all([
-        updateVisibilityMutation.mutateAsync({ visibility: "PUBLIC" }),
-        updateStatusMutation.mutateAsync({
-          fileId: selectedFile.id,
-          status: 'APPROVED'
-        })
-      ]);
+      await updateVisibilityMutation.mutateAsync({ visibility: "PUBLIC" });
 
       toast({
         title: "Arquivo aprovado",
@@ -161,32 +152,6 @@ const AdminDocumentosPendentes = () => {
       toast({
         title: "Erro ao aprovar",
         description: "Não foi possível aprovar o arquivo.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleRecusar = async () => {
-    if (!selectedFile) return;
-
-    try {
-      await updateStatusMutation.mutateAsync({
-        fileId: selectedFile.id,
-        status: 'REJECTED'
-      });
-
-      toast({
-        title: "Arquivo rejeitado",
-        description: `${selectedFile.name} foi rejeitado.`
-      });
-
-      setDialogOpen(false);
-      setSelectedFile(null);
-      refetch();
-    } catch (error) {
-      toast({
-        title: "Erro ao rejeitar",
-        description: "Não foi possível rejeitar o arquivo.",
         variant: "destructive"
       });
     }
@@ -257,7 +222,7 @@ const AdminDocumentosPendentes = () => {
                         <TableHead>Nome do Arquivo</TableHead>
                         <TableHead>Data de Envio</TableHead>
                         <TableHead>Tamanho</TableHead>
-                        <TableHead className="text-right">Ações</TableHead>
+                        <TableHead className="text-center">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -276,15 +241,15 @@ const AdminDocumentosPendentes = () => {
                             {formatarTamanho(file.size)}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
+                            <div className="flex items-center justify-center gap-2">
+                              {/* <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDownload(file)}
                                 title="Download"
                               >
                                 <Download className="w-4 h-4" />
-                              </Button>
+                              </Button> */}
                               <Button
                                 variant="default"
                                 size="sm"
@@ -374,6 +339,7 @@ const AdminDocumentosPendentes = () => {
                     onChange={(e) => setNotas(e.target.value)}
                     rows={4}
                     className="resize-none"
+                    style={{ marginLeft: '4px', marginRight: '4px', width: 'calc(100% - 8px)' }}
                   />
                   <p className="text-[10px] text-muted-foreground">
                     * Estas notas ficam registradas no histórico do documento.
@@ -447,26 +413,18 @@ const AdminDocumentosPendentes = () => {
               <Button
                 variant="ghost"
                 onClick={() => setDialogOpen(false)}
-                disabled={updateStatusMutation.isPending || updateVisibilityMutation.isPending}
+                disabled={updateVisibilityMutation.isPending}
               >
                 Cancelar
               </Button>
 
               <div className="flex gap-2">
                 <Button
-                  variant="destructive"
-                  onClick={handleRecusar}
-                  disabled={updateStatusMutation.isPending}
-                >
-                  <X className="w-4 h-4 mr-2" />
-                  Recusar
-                </Button>
-                <Button
                   onClick={handleAprovar}
-                  disabled={updateStatusMutation.isPending || updateVisibilityMutation.isPending}
+                  disabled={updateVisibilityMutation.isPending}
                   className="bg-green-600 hover:bg-green-700"
                 >
-                  {updateStatusMutation.isPending || updateVisibilityMutation.isPending ? (
+                  {updateVisibilityMutation.isPending ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Processando...
