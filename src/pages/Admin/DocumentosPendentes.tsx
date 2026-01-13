@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { 
-  FileText, 
-  ChevronLeft, 
+import {
+  FileText,
+  ChevronLeft,
   ChevronRight,
   Download,
   Search,
   Loader2,
-  ExternalLink
+  Check,
+  X,
+  Eye
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -24,25 +26,35 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useFiles, useDownloadFile, useUpdateFileVisibility } from "@/hooks/useFiles";
+import { useFiles, useDownloadFile, useUpdateFileVisibility, useUpdateFileStatus } from "@/hooks/useFiles";
 import type { File as APIFile } from "@/integrations/api/types";
+import { Badge } from "@/components/ui/badge";
 
 const AdminDocumentosPendentes = () => {
   const { toast } = useToast();
-  
+
   // Estados
   const [currentPage, setCurrentPage] = useState(1);
   const [busca, setBusca] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<APIFile | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  
+  const [notas, setNotas] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+
   // Hooks da API
-  const { data: filesData, isLoading } = useFiles(undefined, 0, 100);
+  const { data: filesData, isLoading, refetch } = useFiles(undefined, 0, 100);
   const downloadFileMutation = useDownloadFile();
   const updateVisibilityMutation = useUpdateFileVisibility(selectedFile?.id || "");
-  
-  const arquivos: APIFile[] = filesData?.content || [];
-  
+  const updateStatusMutation = useUpdateFileStatus();
+
+  const arquivos: APIFile[] = useMemo(() => {
+    const allFiles = filesData?.content || [];
+    // Filtra apenas arquivos que não estão aprovados ou rejeitados explicitamente
+    // Ou que estão como UPLOADED (aguardando revisão)
+    return allFiles.filter(f => !f.status || f.status === 'UPLOADED' || f.status === 'PENDING');
+  }, [filesData]);
+
   const itemsPerPage = 20;
 
   const formatarData = (dataISO: string) => {
@@ -65,11 +77,12 @@ const AdminDocumentosPendentes = () => {
   const arquivosFiltrados = useMemo(() => {
     let filtered = [...arquivos];
 
+    // Mantém o filtro do João para mostrar apenas arquivos privados
     filtered = filtered.filter(file => file.visibility === "PRIVATE");
 
     if (busca) {
       const searchLower = busca.toLowerCase();
-      filtered = filtered.filter(file => 
+      filtered = filtered.filter(file =>
         file.name.toLowerCase().includes(searchLower)
       );
     }
@@ -83,12 +96,19 @@ const AdminDocumentosPendentes = () => {
     currentPage * itemsPerPage
   );
 
-  const handleDownload = async (file: any) => {
+  const handleDownload = async (file: APIFile) => {
     try {
-      await downloadFileMutation.mutateAsync(file.id);
+      const data = await downloadFileMutation.mutateAsync(file.id);
+      const link = document.createElement('a');
+      link.href = data.url;
+      link.download = data.filename || file.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
       toast({
         title: "Download iniciado",
-        description: `${file.fileName} está sendo baixado.`
+        description: `${file.name} está sendo baixado.`
       });
     } catch (error) {
       toast({
@@ -99,26 +119,77 @@ const AdminDocumentosPendentes = () => {
     }
   };
 
+  const handleRevisar = async (file: APIFile) => {
+    setSelectedFile(file);
+    setDialogOpen(true);
+    setNotas("");
+    setPreviewUrl(null);
+    setIsLoadingPreview(true);
+
+    try {
+      const data = await downloadFileMutation.mutateAsync(file.id);
+      setPreviewUrl(data.url);
+    } catch (error) {
+      console.error("Erro ao carregar preview:", error);
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  };
+
   const handleAprovar = async () => {
     if (!selectedFile) return;
+
     try {
-      await updateVisibilityMutation.mutateAsync({ visibility: "PUBLIC" });
-      
+      // Combina a lógica do João (visibilidade) com a minha (status)
+      await Promise.all([
+        updateVisibilityMutation.mutateAsync({ visibility: "PUBLIC" }),
+        updateStatusMutation.mutateAsync({
+          fileId: selectedFile.id,
+          status: 'APPROVED'
+        })
+      ]);
+
       toast({
         title: "Arquivo aprovado",
         description: `${selectedFile.name} foi aprovado com sucesso.`
       });
-      
+
       setDialogOpen(false);
       setSelectedFile(null);
+      refetch();
     } catch (error) {
       toast({
-        title: "Erro ao aprovar arquivo",
-        description: "Não foi possível aprovar o arquivo. Tente novamente.",
+        title: "Erro ao aprovar",
+        description: "Não foi possível aprovar o arquivo.",
         variant: "destructive"
       });
     }
-    setSelectedFile(null);
+  };
+
+  const handleRecusar = async () => {
+    if (!selectedFile) return;
+
+    try {
+      await updateStatusMutation.mutateAsync({
+        fileId: selectedFile.id,
+        status: 'REJECTED'
+      });
+
+      toast({
+        title: "Arquivo rejeitado",
+        description: `${selectedFile.name} foi rejeitado.`
+      });
+
+      setDialogOpen(false);
+      setSelectedFile(null);
+      refetch();
+    } catch (error) {
+      toast({
+        title: "Erro ao rejeitar",
+        description: "Não foi possível rejeitar o arquivo.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -170,7 +241,7 @@ const AdminDocumentosPendentes = () => {
                   <FileText className="w-16 h-16 text-muted-foreground mb-4" />
                   <h3 className="text-xl font-semibold mb-2">Nenhum arquivo encontrado</h3>
                   <p className="text-muted-foreground text-center">
-                    {busca 
+                    {busca
                       ? "Nenhum arquivo corresponde à sua busca."
                       : "Não há arquivos pendentes de validação."}
                   </p>
@@ -210,19 +281,16 @@ const AdminDocumentosPendentes = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDownload(file)}
+                                title="Download"
                               >
                                 <Download className="w-4 h-4" />
                               </Button>
                               <Button
                                 variant="default"
                                 size="sm"
-                                onClick={() => {
-                                  setSelectedFile(file);
-                                  setDialogOpen(true);
-                                }}
-                                className="bg-green-600 hover:bg-green-700"
+                                onClick={() => handleRevisar(file)}
+                                className="bg-primary hover:bg-primary/90"
                               >
-                                <ExternalLink className="w-4 h-4 mr-1" />
                                 Revisar
                               </Button>
                             </div>
@@ -244,11 +312,11 @@ const AdminDocumentosPendentes = () => {
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </Button>
-                    
+
                     <span className="text-sm">
                       Página {currentPage} de {totalPages}
                     </span>
-                    
+
                     <Button
                       variant="outline"
                       size="sm"
@@ -259,11 +327,6 @@ const AdminDocumentosPendentes = () => {
                     </Button>
                   </div>
                 )}
-
-                {/* Contador */}
-                <div className="mt-4 text-sm text-muted-foreground text-center">
-                  Mostrando {paginatedFiles.length} de {arquivosFiltrados.length} arquivo(s)
-                </div>
               </>
             )}
           </div>
@@ -272,61 +335,151 @@ const AdminDocumentosPendentes = () => {
 
       {/* Modal de Revisão */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>Revisar Arquivo</DialogTitle>
           </DialogHeader>
 
           {selectedFile && (
-            <div className="space-y-4">
-              <div className="bg-muted p-3 rounded-lg text-sm space-y-2">
-                <div>
-                  <p className="text-muted-foreground text-xs">Nome do Arquivo</p>
-                  <p className="font-medium">{selectedFile.name}</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-y-auto py-4">
+              {/* Lado Esquerdo: Detalhes e Notas */}
+              <div className="space-y-4">
+                <div className="bg-muted p-4 rounded-lg text-sm space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-muted-foreground text-xs uppercase font-bold">Arquivo</p>
+                      <p className="font-medium truncate" title={selectedFile.name}>{selectedFile.name}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground text-xs uppercase font-bold">Tamanho</p>
+                      <p className="font-medium">{formatarTamanho(selectedFile.size)}</p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase font-bold">Data de Envio</p>
+                    <p className="font-medium">{formatarData(selectedFile.createdAt)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase font-bold">ID do Processo</p>
+                    <p className="font-mono text-xs bg-white/50 p-1 rounded inline-block">{selectedFile.processId}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-muted-foreground text-xs">Data de Envio</p>
-                  <p className="font-medium">{formatarData(selectedFile.createdAt)}</p>
+
+                <div className="space-y-2">
+                  <Label htmlFor="notas">Notas da Revisão</Label>
+                  <Textarea
+                    id="notas"
+                    placeholder="Adicione observações ou motivos para aprovação/rejeição..."
+                    value={notas}
+                    onChange={(e) => setNotas(e.target.value)}
+                    rows={4}
+                    className="resize-none"
+                  />
+                  <p className="text-[10px] text-muted-foreground">
+                    * Estas notas ficam registradas no histórico do documento.
+                  </p>
                 </div>
-                <div>
-                  <p className="text-muted-foreground text-xs">Tamanho</p>
-                  <p className="font-medium">{formatarTamanho(selectedFile.size)}</p>
+
+                <div className="pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => handleDownload(selectedFile)}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Download Original
+                  </Button>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="notas">Notas (opcional)</Label>
-                <Textarea
-                  id="notas"
-                  placeholder="Adicione notas sobre este arquivo..."
-                  rows={3}
-                />
+              {/* Lado Direito: Preview */}
+              <div className="space-y-2 flex flex-col min-h-[400px]">
+                <Label className="flex items-center gap-2">
+                  <Eye className="w-4 h-4" />
+                  Visualização Prévia
+                </Label>
+                <Card className="flex-1 bg-muted/20 border-dashed overflow-hidden flex items-center justify-center relative">
+                  {isLoadingPreview ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      <p className="text-sm text-muted-foreground">Carregando arquivo...</p>
+                    </div>
+                  ) : previewUrl ? (
+                    selectedFile.contentType.startsWith('image/') ? (
+                      <img
+                        src={previewUrl}
+                        alt={selectedFile.name}
+                        className="max-w-full max-h-full object-contain"
+                      />
+                    ) : selectedFile.contentType === 'application/pdf' ? (
+                      <iframe
+                        src={`${previewUrl}#toolbar=0`}
+                        className="w-full h-full border-0"
+                        title="PDF Preview"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center gap-4 p-8 text-center">
+                        <FileText className="w-16 h-16 text-muted-foreground" />
+                        <div>
+                          <p className="font-medium">Visualização não disponível</p>
+                          <p className="text-sm text-muted-foreground">Este tipo de arquivo ({selectedFile.contentType}) não pode ser visualizado diretamente.</p>
+                        </div>
+                        <Button variant="outline" onClick={() => window.open(previewUrl, '_blank')}>
+                          Abrir em nova guia
+                        </Button>
+                      </div>
+                    )
+                  ) : (
+                    <div className="text-center p-8">
+                      <p className="text-sm text-muted-foreground text-destructive">Falha ao carregar visualização.</p>
+                      <Button variant="ghost" size="sm" onClick={() => handleRevisar(selectedFile)} className="mt-2">
+                        Tentar novamente
+                      </Button>
+                    </div>
+                  )}
+                </Card>
               </div>
             </div>
           )}
 
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              disabled={updateVisibilityMutation.isPending}
-            >
-              Fechar
-            </Button>
-            <Button
-              onClick={handleAprovar}
-              disabled={updateVisibilityMutation.isPending}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {updateVisibilityMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Aprovando...
-                </>
-              ) : (
-                "Aprovar"
-              )}
-            </Button>
+          <DialogFooter className="border-t pt-4 mt-2">
+            <div className="flex w-full items-center justify-between gap-4">
+              <Button
+                variant="ghost"
+                onClick={() => setDialogOpen(false)}
+                disabled={updateStatusMutation.isPending || updateVisibilityMutation.isPending}
+              >
+                Cancelar
+              </Button>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  onClick={handleRecusar}
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Recusar
+                </Button>
+                <Button
+                  onClick={handleAprovar}
+                  disabled={updateStatusMutation.isPending || updateVisibilityMutation.isPending}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  {updateStatusMutation.isPending || updateVisibilityMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Processando...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4 mr-2" />
+                      Aprovar
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

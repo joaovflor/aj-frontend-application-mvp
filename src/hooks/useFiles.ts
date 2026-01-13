@@ -173,7 +173,7 @@ export const useUpdateFileStatus = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ fileId, status }: { fileId: string; status: 'PENDING' | 'UPLOADED' | 'FAILED' }) => {
+    mutationFn: async ({ fileId, status }: { fileId: string; status: 'PENDING' | 'UPLOADED' | 'FAILED' | 'APPROVED' | 'REJECTED' }) => {
       const response = await apiClient.patch(`/files/${fileId}/status`, { status });
       return response.data;
     },

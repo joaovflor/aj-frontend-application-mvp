@@ -159,6 +159,7 @@ export interface File {
   size: number;
   visibility: 'PUBLIC' | 'PRIVATE';
   processId: string;
+  status?: 'PENDING' | 'UPLOADED' | 'FAILED' | 'APPROVED' | 'REJECTED';
   createdAt: string;
 }
 
@@ -188,7 +189,7 @@ export interface InitUploadResponse {
 }
 
 export interface UpdateFileStatusRequest {
-  status: 'PENDING' | 'UPLOADED' | 'FAILED';
+  status: 'PENDING' | 'UPLOADED' | 'FAILED' | 'APPROVED' | 'REJECTED';
 }
 
 export interface FileDownloadResponse {
@@ -212,10 +213,6 @@ export interface InitUploadResponse {
   fileId: string;
   uploadUrl: string;
   s3Key: string;
-}
-
-export interface UpdateFileStatusRequest {
-  status: 'PENDING' | 'UPLOADED' | 'FAILED';
 }
 
 export interface FileListResponse {
