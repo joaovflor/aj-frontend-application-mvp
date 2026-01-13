@@ -34,7 +34,8 @@ const AdminDocumentosAprovados = () => {
 
   const arquivosAprovados = useMemo(() => {
     const arquivos: APIFile[] = filesData?.content || [];
-    return arquivos;
+    // Filtrar apenas arquivos com visibility PUBLIC (aprovados)
+    return arquivos.filter(file => file.visibility === "PUBLIC");
   }, [filesData]);
 
   const [currentPage, setCurrentPage] = useState(1);

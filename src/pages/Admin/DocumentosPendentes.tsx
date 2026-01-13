@@ -24,22 +24,24 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useFiles, useDownloadFile } from "@/hooks/useFiles";
+import { useFiles, useDownloadFile, useUpdateFileVisibility } from "@/hooks/useFiles";
 import type { File as APIFile } from "@/integrations/api/types";
 
 const AdminDocumentosPendentes = () => {
   const { toast } = useToast();
   
-  // Hooks da API
-  const { data: filesData, isLoading } = useFiles(undefined, 0, 100);
-  const downloadFileMutation = useDownloadFile();
-  
-  const arquivos: APIFile[] = filesData?.content || [];
-  
+  // Estados
   const [currentPage, setCurrentPage] = useState(1);
   const [busca, setBusca] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<APIFile | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  
+  // Hooks da API
+  const { data: filesData, isLoading } = useFiles(undefined, 0, 100);
+  const downloadFileMutation = useDownloadFile();
+  const updateVisibilityMutation = useUpdateFileVisibility(selectedFile?.id || "");
+  
+  const arquivos: APIFile[] = filesData?.content || [];
   
   const itemsPerPage = 20;
 
@@ -62,6 +64,8 @@ const AdminDocumentosPendentes = () => {
 
   const arquivosFiltrados = useMemo(() => {
     let filtered = [...arquivos];
+
+    filtered = filtered.filter(file => file.visibility === "PRIVATE");
 
     if (busca) {
       const searchLower = busca.toLowerCase();
@@ -97,14 +101,23 @@ const AdminDocumentosPendentes = () => {
 
   const handleAprovar = async () => {
     if (!selectedFile) return;
-    
-    // TODO: Implementar chamada à API para aprovar arquivo
-    toast({
-      title: "Arquivo aprovado",
-      description: `${selectedFile.name} foi aprovado.`
-    });
-    
-    setDialogOpen(false);
+    try {
+      await updateVisibilityMutation.mutateAsync({ visibility: "PUBLIC" });
+      
+      toast({
+        title: "Arquivo aprovado",
+        description: `${selectedFile.name} foi aprovado com sucesso.`
+      });
+      
+      setDialogOpen(false);
+      setSelectedFile(null);
+    } catch (error) {
+      toast({
+        title: "Erro ao aprovar arquivo",
+        description: "Não foi possível aprovar o arquivo. Tente novamente.",
+        variant: "destructive"
+      });
+    }
     setSelectedFile(null);
   };
 
@@ -296,14 +309,23 @@ const AdminDocumentosPendentes = () => {
             <Button
               variant="outline"
               onClick={() => setDialogOpen(false)}
+              disabled={updateVisibilityMutation.isPending}
             >
               Fechar
             </Button>
             <Button
               onClick={handleAprovar}
+              disabled={updateVisibilityMutation.isPending}
               className="bg-green-600 hover:bg-green-700"
             >
-              Aprovar
+              {updateVisibilityMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Aprovando...
+                </>
+              ) : (
+                "Aprovar"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
