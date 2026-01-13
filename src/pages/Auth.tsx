@@ -31,16 +31,13 @@ const Auth = () => {
     const password = formData.get("password") as string;
 
     try {
-      await login(email, password);
-
+      const user = await login(email, password);
       toast({
         title: "Login realizado com sucesso!",
         description: "Redirecionando...",
       });
 
-      // Redireciona baseado no tipo de usuário
-      const userData = JSON.parse(localStorage.getItem("authUser") || "{}");
-      if (userData.tipo === "administrador") {
+      if (user.tipo === "administrador") {
         navigate("/admin/dashboard");
       } else {
         navigate("/upload-documentos");

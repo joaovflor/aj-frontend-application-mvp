@@ -43,15 +43,35 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     checkAuth();
   }, []);
 
-  const checkAuth = () => {
+  const checkAuth = async () => {
     setIsLoading(true);
     try {
       const storedToken = localStorage.getItem("authToken");
-      const storedUser = localStorage.getItem("authUser");
-
-      if (storedToken && storedUser) {
+      if (storedToken) {
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        const userResponse = await fetch(getApiUrl('/users/me'), {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${storedToken}`
+          }
+        });
+
+        if (!userResponse.ok) {
+          throw new Error('Erro ao buscar dados do usuário');
+        }
+
+        const userApiData = await userResponse.json();
+
+        const userData: User = {
+          id: userApiData.id,
+          email: userApiData.email,
+          name: userApiData.name,
+          tipo: userApiData.role === 'ADMIN' ? 'administrador' : 'credor',
+          companyId: userApiData.companyId,
+        };
+
+        setUser(userData);
       }
     } catch (error) {
       console.error("Erro ao verificar autenticação:", error);
@@ -61,19 +81,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
+  const getApiUrl = (path: string) => {
+    if (import.meta.env.PROD) {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com';
+      return `${baseUrl}${path}`;
+    }
+    // Em desenvolvimento, usa URLs relativas para passar pelo proxy do Vite
+    return path;
+  };
+
   const login = async (login: string, password: string) => {
     try {
-      // Detecta o ambiente e usa a URL correta
-      const getApiUrl = (path: string) => {
-        if (import.meta.env.PROD) {
-          const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com';
-          return `${baseUrl}${path}`;
-        }
-        // Em desenvolvimento, usa URLs relativas para passar pelo proxy do Vite
-        return path;
-      };
-
-      // Chamada à API
       const response = await fetch('https://pqh3lpdcsk.execute-api.us-east-2.amazonaws.com' + '/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -119,24 +137,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         tipo: userApiData.role === 'ADMIN' ? 'administrador' : 'credor',
         companyId: userApiData.companyId || data.companyId,
       };
-
-      // Armazena os dados do usuário
-      localStorage.setItem("authUser", JSON.stringify(userData));
       setUser(userData);
+
+      return userData;
     } catch (error) {
       console.error("Erro no login:", error);
-      // Limpa dados em caso de erro
-      localStorage.removeItem("authToken");
-      localStorage.removeItem("authUser");
-      setToken(null);
-      setUser(null);
+      logout()
       throw error;
     }
   };
 
   const logout = () => {
     localStorage.removeItem("authToken");
-    localStorage.removeItem("authUser");
     setToken(null);
     setUser(null);
   };
