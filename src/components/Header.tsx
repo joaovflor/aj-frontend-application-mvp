@@ -223,11 +223,7 @@ const Header = () => {
                     Upload de Documentos
                   </Link>
                   <Link
-<<<<<<< HEAD
-                    to="/processo/:id"
-=======
                     to="/meus-documentos"
->>>>>>> f05b03a512f9e92c19b79cfa23b572dcbfe47511
                     className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >

@@ -70,13 +70,13 @@ const UploadDocumentos = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
-  
+
   // Hooks da API
   const { data: processosData, isLoading: loadingProcessos, error: processosError } = useProcesses(user?.companyId || "", 0, 100);
   const uploadFileMutation = useUploadFileWithPresignedUrl();
 
   const processos = processosData?.content || [];
-  
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -365,11 +365,10 @@ const UploadDocumentos = () => {
 
                   {!selectedFile ? (
                     <div
-                      className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                        errors.arquivo
-                          ? "border-red-500 bg-red-50 dark:bg-red-950/10"
-                          : "hover:border-primary"
-                      } ${uploadFileMutation.isPending ? "opacity-50 cursor-not-allowed" : ""}`}
+                      className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${errors.arquivo
+                        ? "border-red-500 bg-red-50 dark:bg-red-950/10"
+                        : "hover:border-primary"
+                        } ${uploadFileMutation.isPending ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       <input
                         id="arquivo"

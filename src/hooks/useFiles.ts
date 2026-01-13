@@ -1,8 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api';
-<<<<<<< HEAD
-import { File, FileUploadResponse, FileDownloadResponse, UpdateFileVisibilityRequest, FileListResponse, InitUploadRequest, InitUploadResponse } from '@/integrations/api/types';
-=======
 import {
   File,
   FileUploadResponse,
@@ -13,7 +10,6 @@ import {
   InitUploadResponse,
   UpdateFileStatusRequest
 } from '@/integrations/api/types';
->>>>>>> f05b03a512f9e92c19b79cfa23b572dcbfe47511
 
 const FILES_KEY = 'files';
 
