@@ -1,4 +1,4 @@
-import { LayoutDashboard, FileText, Users, ChevronDown, ClipboardList, Building2 } from "lucide-react";
+import { LayoutDashboard, FileText, Users, ChevronDown, ClipboardList, Building2, Scale } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 const navItems = [
   { title: "Dashboard", icon: LayoutDashboard, url: "/admin/dashboard" },
   { title: "Empresas", icon: Building2, url: "/admin/empresas" },
+  { title: "Processos", icon: Scale, url: "/admin/processos" },
   { title: "Usuários", icon: Users, url: "/admin/usuarios" },
 ];
 

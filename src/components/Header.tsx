@@ -134,9 +134,15 @@ const Header = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link to="/meus-documentos" className="flex items-center cursor-pointer">
+                        <FileText className="w-4 h-4 mr-2" />
+                        Meus Documentos
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link to="/recuperacoes-judiciais" className="flex items-center cursor-pointer">
                         <ClipboardList className="w-4 h-4 mr-2" />
-                        Meus Documentos
+                        Recuperações Judiciais
                       </Link>
                     </DropdownMenuItem>
                   </>
@@ -217,11 +223,22 @@ const Header = () => {
                     Upload de Documentos
                   </Link>
                   <Link
+<<<<<<< HEAD
                     to="/processo/:id"
+=======
+                    to="/meus-documentos"
+>>>>>>> f05b03a512f9e92c19b79cfa23b572dcbfe47511
                     className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Meus Documentos
+                  </Link>
+                  <Link
+                    to="/recuperacoes-judiciais"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Recuperações Judiciais
                   </Link>
                 </>
               )}

@@ -21,7 +21,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useProcesses } from "@/hooks/useProcesses";
-import { useUploadFile } from "@/hooks/useFiles";
+import { useUploadFileWithPresignedUrl } from "@/hooks/useFiles";
 
 type TipoDocumento = "habilitacao_credito" | "procuracao" | "contestacao" | "outros";
 
@@ -73,7 +73,7 @@ const UploadDocumentos = () => {
   
   // Hooks da API
   const { data: processosData, isLoading: loadingProcessos, error: processosError } = useProcesses(user?.companyId || "", 0, 100);
-  const uploadFileMutation = useUploadFile();
+  const uploadFileMutation = useUploadFileWithPresignedUrl();
 
   const processos = processosData?.content || [];
   

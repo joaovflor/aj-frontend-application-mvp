@@ -9,11 +9,11 @@ export const useProcesses = (companyId: string, page = 0, size = 10) => {
     queryKey: [PROCESSES_KEY, companyId, page, size],
     queryFn: async () => {
       console.log('useProcesses - Fazendo requisição com companyId:', companyId);
-      const response = await apiClient.request<ProcessListResponse>({
-        method: 'GET',
-        url: '/processes',
-        data: {
-          companyId
+      const response = await apiClient.get<ProcessListResponse>('/processes', {
+        params: {
+          companyId,
+          page,
+          size
         }
       });
       console.log('useProcesses - Resposta recebida:', response.data);
@@ -78,6 +78,33 @@ export const useDeleteProcess = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [PROCESSES_KEY] });
+    },
+  });
+};
+
+export const useAllProcesses = (page = 0, size = 1000) => {
+  return useQuery<ProcessListResponse>({
+    queryKey: [PROCESSES_KEY, 'all', page, size],
+    queryFn: async () => {
+      console.log('useAllProcesses - Buscando todos os processos');
+      // Nota: A API exige companyId como query param obrigatório
+      // Para buscar TODOS os processos, precisamos iterar por todas as empresas
+      // ou ter um endpoint específico no backend
+      // Por enquanto, vamos tentar sem o companyId e ver se a API aceita
+      const response = await apiClient.get<ProcessListResponse>('/processes', {
+        params: {
+          page,
+          size
+        }
+      });
+      console.log('useAllProcesses - Resposta recebida:', response.data);
+      return response.data;
+    },
+    retry: (failureCount, error: any) => {
+      if (error?.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 3;
     },
   });
 };

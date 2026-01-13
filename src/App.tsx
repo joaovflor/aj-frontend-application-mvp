@@ -13,12 +13,14 @@ import Contato from "./pages/Contato";
 import RecuperacoesJudiciais from "./pages/RecuperacoesJudiciais/RecuperacoesJudiciais";
 import DetalhesProcesso from "./pages/Processo/Detalhes";
 import UploadDocumentos from "./pages/UploadDocumentos";
+import MeusDocumentos from "./pages/MeusDocumentos";
 import AdminDashboard from "./pages/Admin/Dashboard";
 import AdminDocumentosPendentes from "./pages/Admin/DocumentosPendentes";
 import AdminDocumentosAprovados from "./pages/Admin/DocumentosAprovados";
 import AdminDocumentosRejeitados from "./pages/Admin/DocumentosRejeitados";
 import AdminUsuarios from "./pages/Admin/Usuarios";
 import AdminEmpresas from "./pages/Admin/Empresas";
+import AdminProcessos from "./pages/Admin/Processos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -44,6 +46,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <UploadDocumentos />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/meus-documentos"
+              element={
+                <ProtectedRoute>
+                  <MeusDocumentos />
                 </ProtectedRoute>
               }
             />
@@ -110,6 +120,14 @@ const App = () => (
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminEmpresas />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/processos"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminProcessos />
                 </ProtectedRoute>
               }
             />

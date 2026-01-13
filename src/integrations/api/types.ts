@@ -173,6 +173,24 @@ export interface FileUploadResponse {
   createdAt: string;
 }
 
+export interface InitUploadRequest {
+  filename: string;
+  contentType: string;
+  size: number;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  processId: string;
+}
+
+export interface InitUploadResponse {
+  fileId: string;
+  uploadUrl: string;
+  s3Key: string;
+}
+
+export interface UpdateFileStatusRequest {
+  status: 'PENDING' | 'UPLOADED' | 'FAILED';
+}
+
 export interface FileDownloadResponse {
   url: string;
   filename: string;
