@@ -29,15 +29,11 @@ import type { File as APIFile } from "@/integrations/api/types";
 const AdminDocumentosAprovados = () => {
   const { toast } = useToast();
 
-  // Hooks da API - filtrar apenas arquivos aprovados
   const { data: filesData, isLoading } = useFiles(undefined, 0, 100);
   const downloadFileMutation = useDownloadFile();
 
-  // Filtrar apenas arquivos aprovados (status = APPROVED ou similar)
   const arquivosAprovados = useMemo(() => {
     const arquivos: APIFile[] = filesData?.content || [];
-    // TODO: Filtrar por status quando o backend implementar
-    // return arquivos.filter(file => file.status === 'APPROVED');
     return arquivos;
   }, [filesData]);
 

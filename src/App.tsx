@@ -39,6 +39,8 @@ const App = () => (
             <Route path="/sobre" element={<Sobre />} />
             <Route path="/servicos" element={<Servicos />} />
             <Route path="/contato" element={<Contato />} />
+            <Route path="/recuperacoes-judiciais" element={<RecuperacoesJudiciais />} />
+            <Route path="/processo/:id" element={<DetalhesProcesso />} />
 
             {/* Rotas Protegidas - Credores */}
             <Route
@@ -54,22 +56,6 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <MeusDocumentos />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/recuperacoes-judiciais"
-              element={
-                <ProtectedRoute>
-                  <RecuperacoesJudiciais />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/processo/:id"
-              element={
-                <ProtectedRoute>
-                  <DetalhesProcesso />
                 </ProtectedRoute>
               }
             />

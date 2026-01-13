@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import apiClient from '@/lib/api';
+import apiClient, { publicApiClient } from '@/lib/api';
 import { Process, CreateProcessRequest, ProcessListResponse } from '@/integrations/api/types';
 
 const PROCESSES_KEY = 'processes';
@@ -86,18 +86,32 @@ export const useAllProcesses = (page = 0, size = 1000) => {
   return useQuery<ProcessListResponse>({
     queryKey: [PROCESSES_KEY, 'all', page, size],
     queryFn: async () => {
-      console.log('useAllProcesses - Buscando todos os processos');
-      // Nota: A API exige companyId como query param obrigatório
-      // Para buscar TODOS os processos, precisamos iterar por todas as empresas
-      // ou ter um endpoint específico no backend
-      // Por enquanto, vamos tentar sem o companyId e ver se a API aceita
       const response = await apiClient.get<ProcessListResponse>('/processes', {
         params: {
           page,
           size
         }
       });
-      console.log('useAllProcesses - Resposta recebida:', response.data);
+
+      return response.data;
+    }
+  });
+};
+
+export const usePublicProcesses = (page = 0, size = 1000, filters?: { processNumber?: string; companyName?: string }) => {
+  return useQuery<ProcessListResponse>({
+    queryKey: [PROCESSES_KEY, 'public', page, size, filters],
+    queryFn: async () => {
+
+      const response = await publicApiClient.get<ProcessListResponse>('/processes/public', {
+        params: {
+          page,
+          size,
+          ...(filters?.processNumber && { processNumber: filters.processNumber }),
+          ...(filters?.companyName && { companyName: filters.companyName }),
+        }
+      });
+
       return response.data;
     },
     retry: (failureCount, error: any) => {

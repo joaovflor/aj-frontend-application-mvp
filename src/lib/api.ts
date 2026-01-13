@@ -12,7 +12,16 @@ const getApiBaseUrl = () => {
 
 const API_BASE_URL = getApiBaseUrl();
 
+// Cliente API autenticado (com token)
 export const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Cliente API público (sem token)
+export const publicApiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
@@ -35,7 +44,7 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Interceptador para tratamento de erros
+// Interceptador para tratamento de erros (API autenticada)
 apiClient.interceptors.response.use(
   (response) => {
     console.debug('[API] Resposta sucesso:', response.config.url);
@@ -63,6 +72,36 @@ apiClient.interceptors.response.use(
         console.error('Forbidden - Você não tem permissão para acessar este recurso');
         // Redireciona usuários sem permissão para a página inicial
         window.location.replace('/');
+        break;
+      case 404:
+        console.error('Not Found - Recurso não encontrado');
+        break;
+      case 500:
+        console.error('Internal Server Error - Erro no servidor');
+        break;
+      default:
+        console.error('Erro na requisição:', error.message);
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// Interceptador para tratamento de erros (API pública)
+publicApiClient.interceptors.response.use(
+  (response) => {
+    console.debug('[Public API] Resposta sucesso:', response.config.url);
+    return response;
+  },
+  (error: AxiosError) => {
+    const status = error.response?.status;
+    const config = error.config;
+
+    console.error(`[Public API] Erro ${status} em ${config?.url}:`, error.response?.data);
+
+    switch (status) {
+      case 400:
+        console.error('Bad Request - Verifique os dados enviados');
         break;
       case 404:
         console.error('Not Found - Recurso não encontrado');

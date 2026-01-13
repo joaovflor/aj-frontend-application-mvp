@@ -14,7 +14,7 @@ import {
     Clock
 } from "lucide-react";
 import { useProcessById } from "@/hooks/useProcesses";
-import { useFiles, useDownloadFile } from "@/hooks/useFiles";
+import { usePublicFiles, useDownloadFile } from "@/hooks/useFiles";
 import { useCompanyById } from "@/hooks/useCompanies";
 import { useToast } from "@/hooks/use-toast";
 
@@ -23,9 +23,9 @@ const DetalhesProcesso = () => {
     const navigate = useNavigate();
     const { toast } = useToast();
 
-    // Hooks da API
+    // Hooks da API - Usando endpoints públicos
     const { data: processo, isLoading: loadingProcesso } = useProcessById(id || "");
-    const { data: filesData, isLoading: loadingFiles } = useFiles(id, 0, 100);
+    const { data: filesData, isLoading: loadingFiles } = usePublicFiles(id, 0, 100);
     const { data: company, isLoading: loadingCompany } = useCompanyById(processo?.companyId || "");
     const downloadFileMutation = useDownloadFile();
 

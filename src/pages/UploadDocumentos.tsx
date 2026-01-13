@@ -172,10 +172,10 @@ const UploadDocumentos = () => {
       setSelectedFile(null);
       setUploadProgress(0);
 
-      // Remove sucesso após alguns segundos
+      // Redireciona para a página de Meus Documentos após alguns segundos
       setTimeout(() => {
-        setUploadSuccess(false);
-      }, 5000);
+        navigate("/meus-documentos");
+      }, 2000);
     } catch (error: any) {
       console.error("Erro no upload:", error);
       toast({

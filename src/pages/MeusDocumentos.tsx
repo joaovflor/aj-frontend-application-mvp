@@ -128,6 +128,28 @@ const MeusDocumentos = () => {
     }
   };
 
+  const handleView = async (fileId: string, fileName: string) => {
+    try {
+      const result = await downloadFileMutation.mutateAsync(fileId);
+
+      // Abrir URL em nova aba para visualização
+      if (result.url) {
+        window.open(result.url, '_blank');
+      }
+
+      toast({
+        title: "Visualização aberta",
+        description: `O arquivo ${fileName} foi aberto em uma nova aba.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Erro ao visualizar",
+        description: "Não foi possível visualizar o arquivo.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleDelete = (file: any) => {
     setFileToDelete(file);
     setDeleteDialogOpen(true);
@@ -327,6 +349,14 @@ const MeusDocumentos = () => {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => handleView(file.id, file.name)}
+                            title="Visualizar"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleDownload(file.id, file.name)}
                             title="Baixar"
                           >
@@ -378,6 +408,15 @@ const MeusDocumentos = () => {
                     </div>
 
                     <div className="flex gap-2 pt-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleView(file.id, file.name)}
+                        className="flex-1"
+                      >
+                        <Eye className="w-4 h-4 mr-1" />
+                        Visualizar
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"

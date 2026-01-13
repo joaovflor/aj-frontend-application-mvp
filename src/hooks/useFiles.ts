@@ -1,14 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import apiClient from '@/lib/api';
+import apiClient, { publicApiClient } from '@/lib/api';
 import {
   File,
-  FileUploadResponse,
   FileDownloadResponse,
   UpdateFileVisibilityRequest,
   FileListResponse,
   InitUploadRequest,
-  InitUploadResponse,
-  UpdateFileStatusRequest
+  InitUploadResponse
 } from '@/integrations/api/types';
 
 const FILES_KEY = 'files';
@@ -24,6 +22,30 @@ export const useFiles = (processId?: string, page = 0, size = 10) => {
           size
         },
       });
+      return response.data;
+    },
+  });
+};
+
+export const usePublicFiles = (processId?: string, page = 0, size = 1000) => {
+  return useQuery<FileListResponse>({
+    queryKey: [FILES_KEY, 'public', processId, page, size],
+    queryFn: async () => {
+      console.log('[usePublicFiles] Usando publicApiClient (sem token)');
+      console.log('[usePublicFiles] Parâmetros:', { processId, page, size });
+
+      const response = await publicApiClient.get<FileListResponse>('/files/public', {
+        params: {
+          ...(processId && { processId }),
+          page,
+          size
+        },
+      });
+
+      console.log('[usePublicFiles] Status da resposta:', response.status);
+      console.log('[usePublicFiles] Total de arquivos retornados:', response.data.content?.length || 0);
+      console.log('[usePublicFiles] Arquivos:', response.data.content);
+
       return response.data;
     },
   });
