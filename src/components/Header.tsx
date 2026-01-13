@@ -217,7 +217,7 @@ const Header = () => {
                     Upload de Documentos
                   </Link>
                   <Link
-                    to="/recuperacoes-judiciais"
+                    to="/processo/:id"
                     className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >

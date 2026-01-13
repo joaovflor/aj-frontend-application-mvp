@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api';
-import { File, FileUploadResponse, FileDownloadResponse, UpdateFileVisibilityRequest, FileListResponse } from '@/integrations/api/types';
+import { File, FileUploadResponse, FileDownloadResponse, UpdateFileVisibilityRequest, FileListResponse, InitUploadRequest, InitUploadResponse } from '@/integrations/api/types';
 
 const FILES_KEY = 'files';
 
@@ -9,10 +9,10 @@ export const useFiles = (processId?: string, page = 0, size = 10) => {
     queryKey: [FILES_KEY, processId, page, size],
     queryFn: async () => {
       const response = await apiClient.get<FileListResponse>('/files', {
-        params: { 
-          ...(processId && { processId }), 
-          page, 
-          size 
+        params: {
+          ...(processId && { processId }),
+          page,
+          size
         },
       });
       return response.data;
@@ -35,30 +35,58 @@ export const useUploadFile = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: { file: File; processId: string; visibility?: 'PUBLIC' | 'PRIVATE' }) => {
-      const formData = new FormData();
-      formData.append('file', data.file as any);
-      formData.append('processId', data.processId);
-      if (data.visibility) {
-        formData.append('visibility', data.visibility);
+    mutationFn: async (data: { file: globalThis.File; processId: string; visibility?: 'PUBLIC' | 'PRIVATE' }) => {
+      // 1. Iniciar upload (Obter URL assinada)
+      console.log('[useUploadFile] Iniciando upload:', data.file.name);
+
+      const initRequest: InitUploadRequest = {
+        filename: data.file.name,
+        contentType: data.file.type,
+        size: data.file.size,
+        visibility: data.visibility || 'PRIVATE',
+        processId: data.processId
+      };
+
+      const initResponse = await apiClient.post<InitUploadResponse>('/files/init-upload', initRequest);
+      const { fileId, uploadUrl } = initResponse.data;
+
+      console.log('[useUploadFile] URL assinada recebida:', uploadUrl);
+
+      try {
+        // 2. Upload direto para o S3
+        await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': data.file.type
+          },
+          body: data.file
+        });
+
+        console.log('[useUploadFile] Upload S3 concluído');
+
+        // 3. Confirmar sucesso
+        await apiClient.patch(`/files/${fileId}/status`, { status: "UPLOADED" });
+        console.log('[useUploadFile] Status atualizado para UPLOADED');
+
+        return { success: true, fileId };
+
+      } catch (error) {
+        console.error('[useUploadFile] Erro no upload:', error);
+
+        // 4. Reportar falha
+        try {
+          await apiClient.patch(`/files/${fileId}/status`, { status: "FAILED" });
+          console.log('[useUploadFile] Status atualizado para FAILED');
+        } catch (statusError) {
+          console.error('[useUploadFile] Erro ao atualizar status de falha:', statusError);
+        }
+
+        throw error;
       }
-
-      // Debug log
-      console.log('[useUploadFile] Enviando dados:');
-      console.log('- File:', data.file.name, '(', data.file.size, 'bytes )');
-      console.log('- ProcessId:', data.processId);
-      console.log('- Visibility:', data.visibility);
-      console.log('- FormData entries:', Array.from(formData.entries()));
-
-      const response = await apiClient.post<FileUploadResponse>('/files', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [FILES_KEY, variables.processId] });
+      queryClient.invalidateQueries({ queryKey: [FILES_KEY] });
     },
   });
 };
