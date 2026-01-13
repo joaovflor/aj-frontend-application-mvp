@@ -66,9 +66,9 @@ const Header = () => {
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-10">
           {navLinks.map(link => (
-            <Link 
-              key={link.path} 
-              to={link.path} 
+            <Link
+              key={link.path}
+              to={link.path}
               className={`text-lg font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`}
             >
               {link.name}
@@ -103,7 +103,7 @@ const Header = () => {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                
+
                 {isAdmin ? (
                   <>
                     <DropdownMenuItem asChild>
@@ -134,14 +134,20 @@ const Header = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link to="/meus-documentos" className="flex items-center cursor-pointer">
+                        <FileText className="w-4 h-4 mr-2" />
+                        Meus Documentos
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link to="/recuperacoes-judiciais" className="flex items-center cursor-pointer">
                         <ClipboardList className="w-4 h-4 mr-2" />
-                        Meus Documentos
+                        Recuperações Judiciais
                       </Link>
                     </DropdownMenuItem>
                   </>
                 )}
-                
+
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600">
                   <LogOut className="w-4 h-4 mr-2" />
@@ -164,81 +170,88 @@ const Header = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && <div className="md:hidden border-t border-border/50 bg-background/95 backdrop-blur-lg">
-          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4">
-            {navLinks.map(link => <Link key={link.path} to={link.path} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`} onClick={() => setIsMobileMenuOpen(false)}>
-                {link.name}
-              </Link>)}
-            {!isLoading && isAuthenticated && user ? (
-              <>
-                <div className="pt-2 pb-2 border-t border-border/50">
-                  <div className="flex items-center gap-2 px-2 mb-2">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                        {getInitials(user.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-medium">{user.name || 'Usuário'}</p>
-                      <p className="text-xs text-muted-foreground">{user.email || ''}</p>
-                    </div>
+        <nav className="container mx-auto px-4 py-4 flex flex-col gap-4">
+          {navLinks.map(link => <Link key={link.path} to={link.path} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.path ? "text-primary" : "text-foreground"}`} onClick={() => setIsMobileMenuOpen(false)}>
+            {link.name}
+          </Link>)}
+          {!isLoading && isAuthenticated && user ? (
+            <>
+              <div className="pt-2 pb-2 border-t border-border/50">
+                <div className="flex items-center gap-2 px-2 mb-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                      {getInitials(user.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium">{user.name || 'Usuário'}</p>
+                    <p className="text-xs text-muted-foreground">{user.email || ''}</p>
                   </div>
                 </div>
-                {isAdmin ? (
-                  <>
-                    <Link
-                      to="/admin/dashboard"
-                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      to="/admin/documentos-pendentes"
-                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Documentos Pendentes
-                    </Link>
-                    <Link
-                      to="/admin/usuarios"
-                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Administração de Usuários
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/upload-documentos"
-                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Upload de Documentos
-                    </Link>
-                    <Link
-                      to="/recuperacoes-judiciais"
-                      className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Meus Documentos
-                    </Link>
-                  </>
-                )}
-                <Button variant="ghost" className="w-full" onClick={handleLogout}>
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Sair
-                </Button>
-              </>
-            ) : (
-              <Button asChild variant="default" className="w-full">
-                <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
-                  Área Restrita
-                </Link>
+              </div>
+              {isAdmin ? (
+                <>
+                  <Link
+                    to="/admin/dashboard"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    to="/admin/documentos-pendentes"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Documentos Pendentes
+                  </Link>
+                  <Link
+                    to="/admin/usuarios"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Administração de Usuários
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/upload-documentos"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Upload de Documentos
+                  </Link>
+                  <Link
+                    to="/meus-documentos"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Meus Documentos
+                  </Link>
+                  <Link
+                    to="/recuperacoes-judiciais"
+                    className="text-sm font-medium text-foreground hover:text-primary transition-colors block"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Recuperações Judiciais
+                  </Link>
+                </>
+              )}
+              <Button variant="ghost" className="w-full" onClick={handleLogout}>
+                <LogOut className="w-4 h-4 mr-2" />
+                Sair
               </Button>
-            )}
-          </nav>
-        </div>
+            </>
+          ) : (
+            <Button asChild variant="default" className="w-full">
+              <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>
+                Área Restrita
+              </Link>
+            </Button>
+          )}
+        </nav>
+      </div>
       }
     </header>
   );

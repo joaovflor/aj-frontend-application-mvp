@@ -54,6 +54,7 @@ export interface Process {
   id: string;
   processNumber: string;
   companyId: string;
+  openDate?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +62,7 @@ export interface Process {
 export interface CreateProcessRequest {
   processNumber: string;
   companyId: string;
+  openDate?: string;
 }
 
 export interface ProcessListResponse {
@@ -171,6 +173,24 @@ export interface FileUploadResponse {
   createdAt: string;
 }
 
+export interface InitUploadRequest {
+  filename: string;
+  contentType: string;
+  size: number;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  processId: string;
+}
+
+export interface InitUploadResponse {
+  fileId: string;
+  uploadUrl: string;
+  s3Key: string;
+}
+
+export interface UpdateFileStatusRequest {
+  status: 'PENDING' | 'UPLOADED' | 'FAILED';
+}
+
 export interface FileDownloadResponse {
   url: string;
   filename: string;
@@ -178,6 +198,24 @@ export interface FileDownloadResponse {
 
 export interface UpdateFileVisibilityRequest {
   visibility: 'PUBLIC' | 'PRIVATE';
+}
+
+export interface InitUploadRequest {
+  filename: string;
+  contentType: string;
+  size: number;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  processId: string;
+}
+
+export interface InitUploadResponse {
+  fileId: string;
+  uploadUrl: string;
+  s3Key: string;
+}
+
+export interface UpdateFileStatusRequest {
+  status: 'PENDING' | 'UPLOADED' | 'FAILED';
 }
 
 export interface FileListResponse {

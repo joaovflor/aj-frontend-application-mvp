@@ -11,13 +11,16 @@ import Sobre from "./pages/Sobre";
 import Servicos from "./pages/Servicos";
 import Contato from "./pages/Contato";
 import RecuperacoesJudiciais from "./pages/RecuperacoesJudiciais/RecuperacoesJudiciais";
+import DetalhesProcesso from "./pages/Processo/Detalhes";
 import UploadDocumentos from "./pages/UploadDocumentos";
+import MeusDocumentos from "./pages/MeusDocumentos";
 import AdminDashboard from "./pages/Admin/Dashboard";
 import AdminDocumentosPendentes from "./pages/Admin/DocumentosPendentes";
 import AdminDocumentosAprovados from "./pages/Admin/DocumentosAprovados";
 import AdminDocumentosRejeitados from "./pages/Admin/DocumentosRejeitados";
 import AdminUsuarios from "./pages/Admin/Usuarios";
 import AdminEmpresas from "./pages/Admin/Empresas";
+import AdminProcessos from "./pages/Admin/Processos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,33 +39,49 @@ const App = () => (
             <Route path="/sobre" element={<Sobre />} />
             <Route path="/servicos" element={<Servicos />} />
             <Route path="/contato" element={<Contato />} />
-            
+
             {/* Rotas Protegidas - Credores */}
-            <Route 
-              path="/upload-documentos" 
+            <Route
+              path="/upload-documentos"
               element={
                 <ProtectedRoute>
                   <UploadDocumentos />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/recuperacoes-judiciais" 
+            <Route
+              path="/meus-documentos"
+              element={
+                <ProtectedRoute>
+                  <MeusDocumentos />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/recuperacoes-judiciais"
               element={
                 <ProtectedRoute>
                   <RecuperacoesJudiciais />
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+            <Route
+              path="/processo/:id"
+              element={
+                <ProtectedRoute>
+                  <DetalhesProcesso />
+                </ProtectedRoute>
+              }
+            />
+
             {/* Rotas Protegidas - Administrador */}
-            <Route 
-              path="/admin/dashboard" 
+            <Route
+              path="/admin/dashboard"
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminDashboard />
                 </ProtectedRoute>
-              } 
+              }
             />
             <Route
               path="/admin/documentos-pendentes"
@@ -101,6 +120,14 @@ const App = () => (
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminEmpresas />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/processos"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminProcessos />
                 </ProtectedRoute>
               }
             />
